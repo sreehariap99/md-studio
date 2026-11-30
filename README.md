@@ -2,7 +2,6 @@
 
 **MD Studio** is a browser-based, Maestro-styled workbench for end-to-end protein–ligand docking, native **GROMACS** molecular dynamics, trajectory analysis, and **MM/GBSA** binding free energy calculations. Every pipeline stage executes real compiled scientific tools through a lightweight Flask backend—either on a local Linux machine or on Google Colab with Google Drive persistence.
 
-> **Interactive Web Demo & Author Portfolio (GitHub Pages):** Enable GitHub Pages from the `/docs` folder in your repository settings (`Settings → Pages → Deploy from branch → main / docs`) to serve both the author's academic CV (`docs/index.html`) and an interactive **3Dmol.js MD Studio preview** (`docs/demo.html`) using public RCSB PDB `4HJO` (EGFR). Because GitHub Pages hosts static files only, live GROMACS/Vina execution runs locally or via Google Colab.
 
 ## Pipeline Overview
 
