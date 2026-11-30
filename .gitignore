@@ -1,0 +1,33 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.pytest_cache/
+.venv/
+venv/
+env/
+
+# MD Studio runtime data & local settings
+backend/jobs/*
+!backend/jobs/.gitkeep
+backend/md_studio_settings.json
+backend/job_locations.json
+_logs/
+*.log
+
+# GROMACS / AmberTools temporary artifacts
+\#*\#
+*.trr
+*.xtc
+*.edr
+*.cpt
+*.tpr
+step*.pdb
+
+# OS & Editors
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+*.swp

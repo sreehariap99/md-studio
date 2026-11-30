@@ -1,0 +1,42 @@
+# --- Core web server ---
+flask>=3.0
+flask-cors>=4.0
+
+# --- System Prep (protein) ---
+pdbfixer
+pdb2pqr
+
+# --- Ligand prep / docking / analysis stack ---
+# NOTE: GROMACS, AutoDock Vina, Open Babel, and the AmberTools suite
+# (antechamber, parmchk2) are NOT pip packages — they are separate compiled
+# tools that must be on PATH. See README.md for install instructions
+# (conda-forge/bioconda channels cover all of them, including Vina and Open
+# Babel's CLI binaries). All MD simulation in this app runs through GROMACS
+# (gmx mdrun) — there is no OpenMM dependency anywhere in this pipeline.
+rdkit
+MDAnalysis
+pandas
+matplotlib
+numpy
+
+# --- Ligand protonation-state enumeration (used by "Enumerate States" in the
+# Ligand & Pocket tab, and automatically by Batch Screening) ---
+# dimorphite-dl (Ropp et al., Durrant lab) enumerates the reasonable
+# protonation microstates of a SMILES across a pH range using precomputed
+# pKa rules — this is what actually answers "what protonation state is this
+# ligand in at pH 7.4", which plain RDKit does not do on its own. Tautomer
+# enumeration itself uses RDKit's own MolStandardize (already covered by the
+# rdkit dependency above), so no separate package is needed for that half.
+dimorphite-dl
+
+# --- AMBER(GAFF2) -> GROMACS topology conversion ---
+# acpype converts the antechamber/parmchk2-parameterized ligand (mol2 +
+# frcmod) into a native GROMACS topology (.itp/.gro/posre), which is then
+# merged with the receptor's gmx pdb2gmx topology before solvation/MD.
+acpype
+
+# --- MM/GBSA binding free energy + per-residue decomposition ---
+# gmx_MMPBSA runs on top of the finished GROMACS production trajectory
+# (md.tpr/md.xtc/topol.top) — no separate AMBER MD run needed. Requires
+# AmberTools (already listed above) for its underlying sander/energy calcs.
+gmx_MMPBSA

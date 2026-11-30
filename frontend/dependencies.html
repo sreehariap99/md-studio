@@ -1,0 +1,805 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>MD Studio — Dependencies</title>
+<style>
+:root{
+  --bg-0:#1a1d21; --bg-1:#212429; --bg-2:#282c33; --bg-3:#31353d;
+  --line:#3a3f47; --text:#d8dade; --text-dim:#8b909a;
+  --accent:#4fa8e0; --accent-dim:#2c5c7d;
+  --ok:#5cbd6a; --warn:#e0a94f; --err:#e0614f;
+  --mono:"SF Mono","Consolas","Menlo",monospace;
+}
+*{box-sizing:border-box;}
+html,body{margin:0;min-height:100%;background:var(--bg-1);color:var(--text);
+  font-family:-apple-system,"Segoe UI",Helvetica,Arial,sans-serif;font-size:13.5px;}
+#top{background:var(--bg-2);border-bottom:1px solid var(--line);padding:12px 20px;
+  display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;}
+#top .brand{font-weight:600;color:var(--accent);letter-spacing:.3px;font-size:15px;}
+#top a{color:var(--text-dim);text-decoration:none;font-size:12.5px;}
+#top a:hover{color:var(--accent);}
+#wrap{max-width:820px;margin:0 auto;padding:24px 20px 60px;}
+h1{font-size:18px;margin:0 0 4px;}
+p.lede{color:var(--text-dim);margin:0 0 22px;line-height:1.5;}
+.card{background:var(--bg-0);border:1px solid var(--line);border-radius:8px;padding:18px 20px;margin-bottom:18px;}
+.card h2{font-size:13.5px;margin:0 0 10px;color:var(--text);display:flex;align-items:center;gap:8px;}
+.card h2 .num{background:var(--accent-dim);color:#fff;border-radius:50%;width:20px;height:20px;
+  display:inline-flex;align-items:center;justify-content:center;font-size:11px;font-weight:600;flex-shrink:0;}
+.hint{color:var(--text-dim);font-size:12px;line-height:1.5;margin-bottom:10px;}
+label{display:block;font-size:11.5px;color:var(--text-dim);margin-bottom:4px;}
+input[type=text]{width:100%;box-sizing:border-box;background:var(--bg-1);border:1px solid var(--line);
+  border-radius:4px;color:var(--text);padding:8px 10px;font-family:var(--mono);font-size:12.5px;margin-bottom:10px;}
+.btn-row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;}
+button{background:var(--accent-dim);border:1px solid var(--accent);color:#fff;padding:8px 14px;
+  border-radius:4px;cursor:pointer;font-size:12.5px;}
+button:hover{background:var(--accent);}
+button.secondary{background:var(--bg-1);border-color:var(--line);color:var(--text);}
+button.secondary:hover{background:var(--bg-3);border-color:var(--accent-dim);}
+button.warn{background:var(--bg-1);border-color:#7d5c2c;color:var(--warn);}
+button.warn:hover{background:#3a2f1d;}
+button.danger{background:var(--bg-1);border-color:#6d3833;color:var(--err);}
+button.danger:hover{background:#3a2426;}
+button:disabled{opacity:.4;cursor:not-allowed;}
+.status-row{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:12px;margin:10px 0;}
+.status-item{display:flex;align-items:center;gap:5px;}
+.dot{width:8px;height:8px;border-radius:50%;display:inline-block;flex-shrink:0;}
+.dot.ok{background:var(--ok);} .dot.bad{background:var(--err);} .dot.warn{background:var(--warn);}
+pre#install-log{background:var(--bg-1);border:1px solid var(--line);border-radius:4px;padding:10px 12px;
+  max-height:320px;overflow:auto;font-family:var(--mono);font-size:11.5px;line-height:1.5;white-space:pre-wrap;
+  word-break:break-word;margin-top:12px;}
+.msg{font-size:12px;margin-top:8px;color:var(--text-dim);}
+.msg.err{color:var(--err);}
+.msg.ok{color:var(--ok);}
+.msg.warn{color:var(--warn);}
+.pkg-table{width:100%;border-collapse:collapse;font-size:12px;margin-top:8px;}
+.pkg-table th{text-align:left;color:var(--text-dim);font-weight:500;padding:4px 8px;border-bottom:1px solid var(--line);font-size:11px;}
+.pkg-table td{padding:4px 8px;border-bottom:1px solid var(--bg-1);}
+.pkg-table tr:last-child td{border-bottom:none;}
+.badge{display:inline-block;padding:1px 7px;border-radius:10px;font-size:10.5px;font-weight:600;letter-spacing:.2px;}
+.badge.missing{background:#3a2426;color:var(--err);}
+.badge.outdated{background:#3a2f1d;color:var(--warn);}
+.badge.ok{background:#1e3324;color:var(--ok);}
+.progress-wrap{background:var(--bg-1);border:1px solid var(--line);border-radius:4px;height:8px;overflow:hidden;margin-top:10px;}
+.progress-bar{background:var(--accent);height:100%;width:0%;transition:width .3s;}
+.progress-label{font-size:11.5px;color:var(--text-dim);margin-top:6px;display:flex;justify-content:space-between;}
+.pill{display:inline-block;background:var(--bg-3);color:var(--text-dim);border-radius:10px;padding:2px 9px;font-size:11px;}
+.spin{display:inline-block;width:10px;height:10px;border:2px solid var(--accent-dim);border-top-color:var(--accent);
+  border-radius:50%;animation:spin .8s linear infinite;vertical-align:middle;margin-right:6px;}
+@keyframes spin{to{transform:rotate(360deg);}}
+.banner{border-radius:6px;padding:10px 14px;font-size:12.5px;margin-bottom:14px;display:none;}
+.banner.show{display:block;}
+.banner.ok{background:#1e3324;color:var(--ok);border:1px solid #2e5c3e;}
+.banner.err{background:#3a2426;color:var(--err);border:1px solid #6d3833;}
+.size-confirm-box{background:var(--bg-1);border:1px solid var(--accent-dim);border-radius:6px;padding:14px 16px;margin-top:12px;}
+.size-confirm-box .total-size{font-size:20px;font-weight:700;color:var(--text);margin:2px 0 8px;}
+.size-confirm-box .pkg-size-list{font-size:11.5px;color:var(--text-dim);max-height:110px;overflow-y:auto;margin-top:8px;}
+.size-confirm-box .pkg-size-list div{display:flex;justify-content:space-between;padding:2px 0;}
+.tag{display:inline-block;padding:1px 7px;border-radius:10px;font-size:10px;font-weight:600;letter-spacing:.2px;margin-left:4px;}
+.tag.drive{background:#1e3324;color:var(--ok);}
+.tag.local{background:#3a2f1d;color:var(--warn);}
+.tag.bad{background:#3a2426;color:var(--err);}
+</style>
+</head>
+<body>
+
+<div id="top">
+  <span class="brand">MD Studio — Dependencies</span>
+  <a href="/" id="back-link">← Back to MD Studio</a>
+</div>
+
+<div id="wrap">
+  <h1>Download once, reuse forever</h1>
+  <p class="lede">
+    GROMACS, RDKit, AmberTools, acpype, gmx_MMPBSA, AutoDock Vina, Open Babel,
+    PDBFixer, and PDB2PQR all get installed into one self-contained folder
+    (a conda-style environment prefix), not the current session's temp
+    storage. Point this page at that folder — locally, or on Google Drive
+    if you're on Colab — and every future session <b>retrieves</b> the same
+    install instead of re-downloading it. All MD simulation runs through
+    GROMACS — there is no OpenMM dependency anywhere in this stack.
+  </p>
+
+  <div id="banner-ok" class="banner ok"></div>
+  <div id="banner-err" class="banner err"></div>
+
+  <div class="card">
+    <h2><span class="num">1</span>Storage locations</h2>
+    <div class="hint">
+      All four are plain text fields — point them wherever you want, and
+      every field here is saved permanently the moment you click Save (no
+      restart, no re-running the notebook). Each shows whether it's on
+      Google Drive (survives ending the Colab session) or local disk
+      (wiped when the runtime resets).
+    </div>
+
+    <label>Jobs folder — where your job data (uploaded structures, results) lives <span id="badge-jobs_dir"></span></label>
+    <input type="text" id="jobs_dir-input" placeholder="/path/to/jobs">
+    <div class="hint" style="margin:-6px 0 10px;">Put this on Drive so job data survives ending the session.</div>
+
+    <label>Dependency environment folder — the actual installed GROMACS/RDKit/etc. <span id="badge-deps_dir"></span></label>
+    <input type="text" id="deps_dir-input" placeholder="/path/to/deps">
+    <div class="hint" style="margin:-6px 0 10px;">
+      On Colab this <b>must be local disk</b> — Drive's file system can't grant
+      installed binaries execute permission, so pointing this at Drive makes
+      installs fail. It's always wiped on a fresh runtime; that's normal —
+      see the Environment Archive card below for how this stops meaning
+      "redownload everything."
+    </div>
+
+    <label>Package download cache — raw downloaded package files, reused across installs <span id="badge-deps_cache_dir"></span></label>
+    <input type="text" id="deps_cache_dir-input" placeholder="/path/to/deps_cache">
+    <div class="hint" style="margin:-6px 0 10px;">Put this on Drive. A package only ever needs to be downloaded from the internet once, no matter how many times deps_dir gets rebuilt.</div>
+
+    <label>Environment archive folder — one packed copy of the whole finished environment <span id="badge-deps_archive_dir"></span></label>
+    <input type="text" id="deps_archive_dir-input" placeholder="/path/to/deps_archive">
+    <div class="hint" style="margin:-6px 0 4px;">Put this on Drive. This is what makes a fresh session <b>restore in under a minute instead of reinstalling</b> — see the card below.</div>
+
+    <div class="btn-row" style="margin-top:8px;">
+      <button onclick="saveAllDirs()">Save All</button>
+      <button class="secondary" onclick="resetAllDirs()">Reset All to Defaults</button>
+    </div>
+    <div id="dirs-msg" class="msg"></div>
+  </div>
+
+  <div class="card">
+    <h2><span class="num">2</span>Environment archive</h2>
+    <div class="hint">
+      The dependency environment folder above can't live on Drive (see the
+      note there), so it's always empty on a fresh Colab runtime. Instead of
+      reinstalling all 13 packages from scratch every time, this saves one
+      packed copy of the <i>finished</i> environment to Drive — restoring
+      from it is a plain file extraction, typically well under a minute,
+      with no network use at all. This happens <b>automatically</b> the
+      moment an install finishes, and automatically again next session (via
+      "Check &amp; Auto-Fix Dependencies" below) if the environment folder is
+      empty and a matching archive is found — you shouldn't normally need
+      the buttons here at all.
+    </div>
+    <div id="archive-status" class="msg">Checking…</div>
+    <div class="btn-row" style="margin-top:8px;">
+      <button class="secondary" onclick="saveArchiveNow()">📦 Save Archive Now</button>
+      <button class="secondary" onclick="restoreArchiveNow()">⬇ Restore From Archive Now</button>
+      <button class="secondary" onclick="loadArchiveStatus()">↻ Refresh</button>
+    </div>
+    <div id="archive-msg" class="msg"></div>
+  </div>
+
+  <div class="card">
+    <h2><span class="num">3</span>Current status</h2>
+    <div class="hint">What's importable/on PATH right now, and whether a cached environment already exists at the folder above.</div>
+    <div id="status-tools" class="status-row">Checking…</div>
+    <div id="status-packages" class="status-row"></div>
+    <div class="hint" style="margin-top:10px;margin-bottom:4px;">Optional — only gates specific features (e.g. dimorphite-dl gates ligand protonation-state enumeration); everything else works without these.</div>
+    <div id="status-packages-optional" class="status-row"></div>
+    <div id="status-env" class="msg"></div>
+
+    <table class="pkg-table" id="pkg-table" style="display:none;">
+      <thead><tr><th>Package</th><th>Installed</th><th>Required</th><th></th></tr></thead>
+      <tbody id="pkg-table-body"></tbody>
+    </table>
+
+    <div class="btn-row" style="margin-top:10px;">
+      <button class="secondary" onclick="refreshStatus()">Refresh Status</button>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2><span class="num">4</span>Check &amp; auto-fix</h2>
+    <div class="hint">
+      One click: checks every dependency against the folder above, and
+      automatically <b>installs</b> whatever is missing entirely, or
+      <b>updates in place</b> whatever is present but below the version
+      this app needs to run correctly — replacing the old copy of just
+      that package. Packages already current are left untouched, so this
+      is always safe and fast to re-run. Requires <code>mamba</code>/<code>conda</code>
+      on PATH (on Colab, run the condacolab bootstrap cell first).
+    </div>
+    <div class="btn-row">
+      <button id="autofix-btn" onclick="confirmThenInstall('ensure')">✓ Check &amp; Auto-Fix Dependencies</button>
+      <button id="install-only-btn" class="secondary" onclick="confirmThenInstall('install')">⬇ Install Missing Only</button>
+      <button id="update-only-btn" class="secondary" onclick="confirmThenInstall('update')">↑ Update Outdated Only</button>
+    </div>
+
+    <!-- Pre-install size confirmation: shown after a live dry-run solve
+         against conda-forge/bioconda (real numbers, not a guess) and before
+         any actual download starts, so you know the real cost up front. -->
+    <div id="size-confirm-wrap" style="display:none;">
+      <div class="size-confirm-box">
+        <div id="size-confirm-body">Checking real download size against conda-forge/bioconda…</div>
+        <div class="btn-row" style="margin-top:10px;">
+          <button id="size-confirm-go-btn" onclick="proceedWithInstall()" disabled>Continue</button>
+          <button class="secondary" onclick="cancelSizeConfirm()">Cancel</button>
+        </div>
+      </div>
+    </div>
+
+    <div id="progress-wrap" style="display:none;">
+      <div class="progress-wrap"><div class="progress-bar" id="progress-bar"></div></div>
+      <div class="progress-label">
+        <span id="progress-text">—</span>
+        <span id="progress-count" class="pill"></span>
+      </div>
+      <!-- Real download-byte progress (separate from the package-count bar
+           above): measures actual bytes landing on disk against a live
+           size estimate, so this reflects real download progress even
+           though packages vary hugely in size (GROMACS/AmberTools are
+           hundreds of MB each; most of the rest are a few MB). -->
+      <div class="progress-wrap" style="margin-top:8px;"><div class="progress-bar" id="download-progress-bar" style="background:var(--ok, #2e7d32);"></div></div>
+      <div class="progress-label">
+        <span id="download-progress-text">—</span>
+      </div>
+      <div class="btn-row" style="margin-top:10px;">
+        <button id="pause-btn" class="warn" onclick="pauseInstall()">⏸ Pause</button>
+        <button id="resume-btn" class="secondary" onclick="resumeInstall()" style="display:none;">▶ Resume</button>
+        <button id="cancel-btn" class="danger" onclick="cancelInstall()">✕ Cancel</button>
+      </div>
+    </div>
+    <pre id="install-log" style="display:none;"></pre>
+  </div>
+
+  <div class="card">
+    <h2><span class="num">5</span>Retrieve / activate an existing install</h2>
+    <div class="hint">
+      Already have an environment at this path from a previous session
+      (e.g. saved on Drive)? Skip installing — just retrieve it: this adds
+      its <code>bin/</code> and Python packages onto this running backend's
+      PATH so every tool is found immediately.
+    </div>
+    <div class="btn-row">
+      <button class="secondary" onclick="activateEnv()">↺ Retrieve / Activate</button>
+    </div>
+    <div id="activate-msg" class="msg"></div>
+  </div>
+</div>
+
+<script>
+// API_BASE is normally same-origin ("") since this page is served by the
+// same Flask app it talks to (see backend's /dependencies route). It's
+// exposed as a var (not baked into every fetch call) so this file can also
+// be opened as a standalone HTML output/artifact pointed at a different
+// running backend by editing this one line, without touching the rest of
+// the script. Left blank = same origin as this page, which is what both
+// normal use (Flask-served) and the Colab in-cell iframe/proxy case need,
+// since the proxy forwards this whole origin through.
+const API_BASE = "";
+const API = `${API_BASE}/api`;
+
+let pollTimer = null;
+let pollFailures = 0;
+const MAX_POLL_FAILURES = 6; // ~9s of unreachable backend before giving up quietly
+
+function showBanner(kind, text) {
+  const okEl = document.getElementById("banner-ok");
+  const errEl = document.getElementById("banner-err");
+  okEl.classList.remove("show");
+  errEl.classList.remove("show");
+  if (!text) return;
+  const el = kind === "ok" ? okEl : errEl;
+  el.textContent = text;
+  el.classList.add("show");
+}
+
+const DIR_FIELDS = ["jobs_dir", "deps_dir", "deps_cache_dir", "deps_archive_dir"];
+
+function renderDirBadge(key, info) {
+  const el = document.getElementById(`badge-${key}`);
+  if (!el || !info) return;
+  const bits = [];
+  bits.push(info.is_drive ? `<span class="tag drive">DRIVE</span>` : `<span class="tag local">LOCAL</span>`);
+  if (!info.writable) bits.push(`<span class="tag bad">NOT WRITABLE</span>`);
+  if (info.free_gb != null) bits.push(`<span class="tag" style="background:var(--bg-3);color:var(--text-dim);">${info.free_gb} GB free</span>`);
+  el.innerHTML = bits.join("");
+}
+
+async function loadSettings() {
+  try {
+    const res = await fetch(`${API}/settings`);
+    const data = await res.json();
+    for (const key of DIR_FIELDS) {
+      document.getElementById(`${key}-input`).value = data[key] || "";
+      renderDirBadge(key, (data.info || {})[key]);
+    }
+  } catch (e) {
+    showBanner("err", "Could not reach the MD Studio backend at " + (API_BASE || location.origin) +
+      " — if this page is running in its own Colab cell/tab, make sure the backend cell has been run first.");
+  }
+}
+
+async function saveAllDirs() {
+  const msg = document.getElementById("dirs-msg");
+  msg.textContent = "Saving…";
+  msg.className = "msg";
+  const body = {};
+  for (const key of DIR_FIELDS) body[key] = document.getElementById(`${key}-input`).value.trim();
+  try {
+    const res = await fetch(`${API}/settings`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body),
+    });
+    const data = await res.json();
+    if (data.error) { msg.textContent = "Error: " + data.error; msg.className = "msg err"; return; }
+    for (const key of DIR_FIELDS) document.getElementById(`${key}-input`).value = data[key] || "";
+    msg.textContent = (data.note || "Saved.") + " These directories are now saved permanently — no need to touch the notebook again.";
+    msg.className = "msg ok";
+    await loadSettings();
+    refreshStatus();
+    loadArchiveStatus();
+  } catch (e) {
+    msg.textContent = "Could not reach backend: " + e.message;
+    msg.className = "msg err";
+  }
+}
+
+async function resetAllDirs() {
+  const msg = document.getElementById("dirs-msg");
+  try {
+    const res = await fetch(`${API}/settings/reset`, { method: "POST" });
+    const data = await res.json();
+    for (const key of DIR_FIELDS) document.getElementById(`${key}-input`).value = data[key] || "";
+    msg.textContent = "Reset to defaults.";
+    msg.className = "msg ok";
+    await loadSettings();
+    refreshStatus();
+    loadArchiveStatus();
+  } catch (e) {
+    msg.textContent = "Could not reach backend: " + e.message;
+    msg.className = "msg err";
+  }
+}
+
+function formatWhen(unixSeconds) {
+  if (!unixSeconds) return "unknown time";
+  const d = new Date(unixSeconds * 1000);
+  return d.toLocaleString();
+}
+
+async function loadArchiveStatus() {
+  const el = document.getElementById("archive-status");
+  el.textContent = "Checking…";
+  el.className = "msg";
+  try {
+    const res = await fetch(`${API}/deps/archive/status`);
+    const data = await res.json();
+    if (!data.exists) {
+      el.textContent = "No archive saved yet — one will be created automatically the first time an install finishes.";
+      el.className = "msg";
+      return;
+    }
+    let text = `Archive saved ${formatWhen(data.created)} — ${data.size_gb} GB.`;
+    if (!data.matches_current_deps_dir) {
+      text += ` ⚠ This archive was made for a different deps_dir (${data.archived_env_prefix}) than the one currently set (${data.env_dir}) — it won't be used for fast-restore until deps_dir matches again.`;
+      el.className = "msg warn";
+    } else if (data.local_env_already_present) {
+      text += " The environment is already present locally right now.";
+      el.className = "msg ok";
+    } else {
+      text += " deps_dir is currently empty — this archive will be used automatically next time you click Check & Auto-Fix Dependencies.";
+      el.className = "msg ok";
+    }
+    el.textContent = text;
+  } catch (e) {
+    el.textContent = "Could not reach backend: " + e.message;
+    el.className = "msg err";
+  }
+}
+
+async function saveArchiveNow() {
+  const msg = document.getElementById("archive-msg");
+  msg.textContent = "Archiving — this can take a minute or two for a multi-GB environment…";
+  msg.className = "msg";
+  try {
+    const res = await fetch(`${API}/deps/archive/save`, { method: "POST" });
+    const data = await res.json();
+    if (data.error) { msg.textContent = "Error: " + data.error; msg.className = "msg err"; return; }
+    msg.textContent = "Saved.";
+    msg.className = "msg ok";
+    loadArchiveStatus();
+  } catch (e) {
+    msg.textContent = "Could not reach backend: " + e.message;
+    msg.className = "msg err";
+  }
+}
+
+async function restoreArchiveNow() {
+  const msg = document.getElementById("archive-msg");
+  msg.textContent = "Restoring…";
+  msg.className = "msg";
+  try {
+    const res = await fetch(`${API}/deps/archive/restore`, { method: "POST" });
+    const data = await res.json();
+    if (data.error) { msg.textContent = "Error: " + data.error; msg.className = "msg err"; return; }
+    let text = data.verified ? "Restored and verified — gmx runs." : "Restored (couldn't verify gmx — check status below).";
+    text += data.activated ? " Activated on this backend — ready to run jobs now." :
+      " Auto-activation failed — click Retrieve / Activate below before running a job.";
+    msg.textContent = text;
+    msg.className = data.activated ? "msg ok" : "msg err";
+    refreshStatus();
+    loadArchiveStatus();
+  } catch (e) {
+    msg.textContent = "Could not reach backend: " + e.message;
+    msg.className = "msg err";
+  }
+}
+
+function pkgRow(name, installed, required, badge) {
+  return `<tr>
+    <td>${name}</td>
+    <td style="font-family:var(--mono);color:var(--text-dim);">${installed || "—"}</td>
+    <td style="font-family:var(--mono);color:var(--text-dim);">${required || "—"}</td>
+    <td><span class="badge ${badge.cls}">${badge.label}</span></td>
+  </tr>`;
+}
+
+async function refreshStatus() {
+  const toolsEl = document.getElementById("status-tools");
+  const pkgsEl = document.getElementById("status-packages");
+  const envEl = document.getElementById("status-env");
+  const tableWrap = document.getElementById("pkg-table");
+  const tableBody = document.getElementById("pkg-table-body");
+  toolsEl.textContent = "Checking…";
+  pkgsEl.textContent = "";
+  try {
+    const res = await fetch(`${API}/deps/status`);
+    const data = await res.json();
+    toolsEl.innerHTML = Object.entries(data.tools).map(([k, v]) =>
+      `<span class="status-item"><span class="dot ${v ? "ok" : "bad"}"></span>${k}</span>`).join("");
+    pkgsEl.innerHTML = Object.entries(data.python_packages).map(([k, v]) =>
+      `<span class="status-item"><span class="dot ${v ? "ok" : "bad"}"></span>${k}</span>`).join("");
+    const optEl = document.getElementById("status-packages-optional");
+    optEl.innerHTML = Object.entries(data.optional_python_packages || {}).map(([k, v]) =>
+      `<span class="status-item"><span class="dot ${v ? "ok" : "bad"}"></span>${k}</span>`).join("");
+    envEl.textContent = data.cached_env_found
+      ? `Cached environment found at ${data.cached_env_path}${data.cached_env_active ? " (active on PATH now)" : " — not yet activated, click Retrieve / Activate below"}`
+      : `No cached environment found yet at ${data.cached_env_path}`;
+    envEl.className = data.cached_env_found ? "msg ok" : "msg";
+
+    // Package-by-package breakdown (missing / outdated / current), driving
+    // the "auto-install missing, auto-update outdated" feature.
+    const plan = data.plan;
+    if (plan) {
+      let rows = "";
+      for (const p of plan.conda.missing) rows += pkgRow(p.name, "not installed", "—", {cls:"missing", label:"missing"});
+      for (const p of plan.conda.outdated) rows += pkgRow(p.name, p.installed, `≥ ${p.min_version}`, {cls:"outdated", label:"needs update"});
+      for (const p of plan.conda.current) rows += pkgRow(p.name, p.installed, "—", {cls:"ok", label:"up to date"});
+      for (const p of plan.pip.missing) rows += pkgRow(p.name + " (optional)", "not installed", "—", {cls:"missing", label:"missing"});
+      for (const p of plan.pip.outdated) rows += pkgRow(p.name + " (optional)", p.installed, `≥ ${p.min_version}`, {cls:"outdated", label:"needs update"});
+      for (const p of plan.pip.current) rows += pkgRow(p.name + " (optional)", p.installed, "—", {cls:"ok", label:"up to date"});
+      tableBody.innerHTML = rows;
+      tableWrap.style.display = rows ? "table" : "none";
+
+      const missingCt = plan.conda.missing.length + plan.pip.missing.length;
+      const outdatedCt = plan.conda.outdated.length + plan.pip.outdated.length;
+      if (!plan.manager_found) {
+        showBanner("err", "No mamba/conda found on PATH yet — run the condacolab bootstrap cell (Colab) or install Miniforge (local) before installing.");
+      } else if (missingCt === 0 && outdatedCt === 0) {
+        showBanner("ok", "Everything is installed and up to date. Nothing to do.");
+      } else {
+        const bits = [];
+        if (missingCt) bits.push(`${missingCt} missing`);
+        if (outdatedCt) bits.push(`${outdatedCt} need${outdatedCt === 1 ? "s" : ""} updating`);
+        showBanner("err", `${bits.join(", ")} — click "Check & Auto-Fix Dependencies" to resolve automatically.`);
+      }
+    }
+  } catch (e) {
+    toolsEl.textContent = "Could not reach backend: " + e.message;
+    showBanner("err", "Could not reach the MD Studio backend — if this page is embedded in a Colab cell, make sure the backend cell has finished starting.");
+  }
+}
+
+function setRunningButtons(running) {
+  document.getElementById("autofix-btn").disabled = running;
+  document.getElementById("install-only-btn").disabled = running;
+  document.getElementById("update-only-btn").disabled = running;
+}
+
+function formatBytes(bytes) {
+  if (bytes === null || bytes === undefined) return "unknown size";
+  const gb = bytes / (1024 ** 3);
+  if (gb >= 1) return gb.toFixed(2) + " GB";
+  const mb = bytes / (1024 ** 2);
+  return mb.toFixed(0) + " MB";
+}
+
+// Shows the real dry-run size estimate (see /api/deps/estimate — a live
+// mamba/conda solve against conda-forge/bioconda, not a cached/guessed
+// number) and waits for the person to confirm before any download starts.
+// mode is "install" | "update" | "ensure" (ensure behaves like install for
+// sizing purposes — it installs whatever's missing, same as "install").
+let pendingInstallMode = null;
+
+async function confirmThenInstall(mode) {
+  pendingInstallMode = mode;
+  const wrap = document.getElementById("size-confirm-wrap");
+  const body = document.getElementById("size-confirm-body");
+  const goBtn = document.getElementById("size-confirm-go-btn");
+  wrap.style.display = "block";
+  goBtn.disabled = true;
+  body.textContent = "Checking real download size against conda-forge/bioconda…";
+  setRunningButtons(true);
+
+  const estimateMode = mode === "update" ? "update" : "install";
+  try {
+    const res = await fetch(`${API}/deps/estimate?mode=${estimateMode}`);
+    const data = await res.json();
+
+    if (data.total_bytes === 0 && !data.error) {
+      body.textContent = data.message || "Nothing to install — already up to date.";
+      goBtn.disabled = true;
+      goBtn.textContent = "Nothing to do";
+      setRunningButtons(false);
+      return;
+    }
+
+    if (data.estimated || data.total_bytes === null || data.total_bytes === undefined) {
+      // Couldn't get a real number (offline, unsupported mamba/conda
+      // version, timeout, ...) — say so plainly and let the person decide
+      // whether to proceed without knowing the size up front, rather than
+      // silently guessing a number that could be wrong.
+      body.innerHTML = `<div class="msg warn">Couldn't get an exact download size` +
+        (data.error ? ` (${data.error})` : "") +
+        `. You can still continue — the install itself will show real progress once it starts, just without a size total shown up front.</div>`;
+    } else {
+      const pkgList = (data.packages || []).slice(0, 8).map(p =>
+        `<div><span>${p.name} ${p.version || ""}</span><span>${formatBytes(p.size_bytes)}</span></div>`
+      ).join("");
+      const more = (data.packages || []).length > 8 ? `<div style="opacity:.7;">+ ${data.packages.length - 8} more package(s)</div>` : "";
+      body.innerHTML = `This will download approximately<div class="total-size">${formatBytes(data.total_bytes)}</div>` +
+        `across ${data.packages.length} package(s), including transitive dependencies (shared libraries, Qt, etc. — not just the ${estimateMode === "update" ? "outdated" : "missing"} tools themselves).` +
+        `<div class="pkg-size-list">${pkgList}${more}</div>`;
+    }
+    goBtn.disabled = false;
+    goBtn.textContent = "Continue";
+  } catch (e) {
+    body.innerHTML = `<div class="msg err">Could not reach backend: ${e.message}</div>`;
+    goBtn.disabled = true;
+    setRunningButtons(false);
+  }
+}
+
+function cancelSizeConfirm() {
+  document.getElementById("size-confirm-wrap").style.display = "none";
+  pendingInstallMode = null;
+  setRunningButtons(false);
+}
+
+function proceedWithInstall() {
+  document.getElementById("size-confirm-wrap").style.display = "none";
+  const mode = pendingInstallMode;
+  pendingInstallMode = null;
+  if (mode) startInstall(mode);
+}
+
+async function startInstall(mode) {
+  const log = document.getElementById("install-log");
+  const progressWrap = document.getElementById("progress-wrap");
+  log.style.display = "block";
+  log.textContent = "Starting…";
+  progressWrap.style.display = "block";
+  setRunningButtons(true);
+  document.getElementById("pause-btn").style.display = "inline-block";
+  document.getElementById("resume-btn").style.display = "none";
+  const endpoint = mode === "ensure" ? "ensure" : mode; // "install" | "update" | "ensure"
+  try {
+    const res = await fetch(`${API}/deps/${endpoint}`, { method: "POST" });
+    const data = await res.json();
+    if (data.error) {
+      log.textContent = "Error: " + data.error;
+      setRunningButtons(false);
+      return;
+    }
+    if (data.started === false) {
+      log.textContent = data.note || "Nothing to do.";
+      setRunningButtons(false);
+      progressWrap.style.display = "none";
+      refreshStatus();
+      loadArchiveStatus();
+      return;
+    }
+    if (data.restored_from_archive) {
+      log.textContent = "Restored from the saved environment archive — continuing to check for anything newer…";
+    }
+  } catch (e) {
+    log.textContent = "Could not reach backend: " + e.message;
+    setRunningButtons(false);
+    return;
+  }
+  pollFailures = 0;
+  if (pollTimer) clearInterval(pollTimer);
+  pollTimer = setInterval(pollInstallLog, 1200);
+  pollInstallLog();
+}
+
+async function pauseInstall() {
+  const btn = document.getElementById("pause-btn");
+  btn.disabled = true;
+  try {
+    await fetch(`${API}/deps/install/pause`, { method: "POST" });
+  } catch (e) { /* surfaced on next poll */ }
+}
+
+async function resumeInstall() {
+  const btn = document.getElementById("resume-btn");
+  btn.disabled = true;
+  try {
+    await fetch(`${API}/deps/install/resume`, { method: "POST" });
+    document.getElementById("pause-btn").style.display = "inline-block";
+    document.getElementById("pause-btn").disabled = false;
+    btn.style.display = "none";
+    if (pollTimer) clearInterval(pollTimer);
+    pollTimer = setInterval(pollInstallLog, 1200);
+    pollInstallLog();
+  } catch (e) { btn.disabled = false; }
+}
+
+async function cancelInstall() {
+  if (!confirm("Cancel the current install/update? Packages already finished are kept — nothing already installed is removed.")) return;
+  document.getElementById("cancel-btn").disabled = true;
+  try {
+    await fetch(`${API}/deps/install/cancel`, { method: "POST" });
+  } catch (e) { /* surfaced on next poll */ }
+}
+
+function renderProgress(data) {
+  const bar = document.getElementById("progress-bar");
+  const text = document.getElementById("progress-text");
+  const count = document.getElementById("progress-count");
+  const total = data.total || 0;
+  const done = (data.completed || []).length;
+  const pct = total ? Math.round((done / total) * 100) : 0;
+  bar.style.width = pct + "%";
+  count.textContent = total ? `${done} / ${total}` : "";
+  if (data.status === "installing") {
+    text.innerHTML = `<span class="spin"></span>${data.mode === "update" ? "Updating" : "Installing"} ${data.current_package || "…"}`;
+  } else if (data.status === "paused") {
+    text.textContent = `Paused — ${done} of ${total} done`;
+  } else if (data.status === "done") {
+    text.textContent = `Done — ${done} of ${total} package(s) up to date`;
+    bar.style.width = "100%";
+  } else if (data.status === "cancelled") {
+    text.textContent = `Cancelled — ${done} of ${total} kept`;
+  } else if (data.status === "error") {
+    text.textContent = `Stopped on error at ${data.current_package || "a package"} — ${done} of ${total} done. Fix and re-run to resume.`;
+  } else {
+    text.textContent = "—";
+  }
+
+  // Real download-byte progress — separate bar from the package-count one
+  // above, since packages vary hugely in size (GROMACS/AmberTools are
+  // hundreds of MB; most others are a few MB), so "3 of 14 packages" alone
+  // can sit at a misleadingly-low percentage while most of the actual
+  // download is already done, or vice versa.
+  const dlBar = document.getElementById("download-progress-bar");
+  const dlText = document.getElementById("download-progress-text");
+  if (data.status === "installing" || data.status === "paused") {
+    if (data.download_bytes_total) {
+      const dlPct = data.download_progress_pct != null ? data.download_progress_pct : 0;
+      dlBar.style.width = dlPct.toFixed(1) + "%";
+      dlBar.style.opacity = "1";
+      dlText.textContent = `${formatBytes(data.download_bytes_done)} / ${formatBytes(data.download_bytes_total)} downloaded (${dlPct.toFixed(0)}%)`;
+    } else {
+      // Total not known yet (dry-run estimate still running, or it
+      // failed) — show an indeterminate/striped state rather than a
+      // frozen 0% bar, so it's clear this isn't stuck.
+      dlBar.style.width = "100%";
+      dlBar.style.opacity = "0.35";
+      dlText.textContent = data.download_bytes_done
+        ? `${formatBytes(data.download_bytes_done)} downloaded (total size unknown)`
+        : "Preparing download…";
+    }
+  } else if (data.status === "done") {
+    dlBar.style.width = "100%";
+    dlBar.style.opacity = "1";
+    dlText.textContent = data.download_bytes_total
+      ? `${formatBytes(data.download_bytes_total)} downloaded`
+      : "";
+  } else {
+    dlBar.style.width = "0%";
+    dlText.textContent = "—";
+  }
+}
+
+async function pollInstallLog() {
+  const log = document.getElementById("install-log");
+  const pauseBtn = document.getElementById("pause-btn");
+  const resumeBtn = document.getElementById("resume-btn");
+  const cancelBtn = document.getElementById("cancel-btn");
+  try {
+    const res = await fetch(`${API}/deps/install/log`);
+    const data = await res.json();
+    pollFailures = 0;
+    log.textContent = data.log.join("\n");
+    log.scrollTop = log.scrollHeight;
+    renderProgress(data);
+
+    if (data.status === "paused") {
+      pauseBtn.style.display = "none";
+      resumeBtn.style.display = "inline-block";
+      resumeBtn.disabled = false;
+      cancelBtn.disabled = false;
+    } else if (data.status === "installing") {
+      pauseBtn.style.display = "inline-block";
+      pauseBtn.disabled = false;
+      resumeBtn.style.display = "none";
+      cancelBtn.disabled = false;
+    }
+
+    if (data.status !== "installing" && data.status !== "paused") {
+      setRunningButtons(false);
+      pauseBtn.style.display = "none";
+      resumeBtn.style.display = "none";
+      cancelBtn.disabled = true;
+      if (pollTimer) { clearInterval(pollTimer); pollTimer = null; }
+      if (data.status === "done") { refreshStatus(); loadArchiveStatus(); }
+    }
+  } catch (e) {
+    // Backend can go briefly unreachable (e.g. Colab proxy hiccup) without
+    // the install itself having stopped — keep polling for a while instead
+    // of immediately treating this as a crash, but don't retry forever.
+    pollFailures++;
+    if (pollFailures >= MAX_POLL_FAILURES) {
+      log.textContent += "\n\n[connection to backend lost — the install may still be running server-side; reload this page to check]";
+      if (pollTimer) { clearInterval(pollTimer); pollTimer = null; }
+    }
+  }
+}
+
+async function activateEnv() {
+  const msg = document.getElementById("activate-msg");
+  msg.textContent = "Activating…";
+  msg.className = "msg";
+  try {
+    const res = await fetch(`${API}/deps/activate`, { method: "POST" });
+    const data = await res.json();
+    if (data.error) { msg.textContent = data.error; msg.className = "msg err"; return; }
+    msg.textContent = "Activated: " + data.path_prepended;
+    msg.className = "msg ok";
+    refreshStatus();
+  } catch (e) {
+    msg.textContent = "Could not reach backend: " + e.message;
+    msg.className = "msg err";
+  }
+}
+
+// If this page is inside a same-origin iframe (Colab's own port-proxy, or
+// the app's own /dependencies link), "Back to MD Studio" should navigate
+// within that iframe rather than trying to escape it — a plain relative
+// href already does the right thing for both cases, so no special-casing
+// is needed here beyond leaving the link relative (not absolute to a
+// specific origin), which the markup above already does.
+
+window.addEventListener("error", (e) => {
+  fetch(`${API}/client-error`, {
+    method: "POST", headers: {"Content-Type": "application/json"},
+    body: JSON.stringify({ message: e.message, url: location.href, stack: e.error && e.error.stack || "" })
+  }).catch(() => {});
+});
+window.addEventListener("unhandledrejection", (e) => {
+  fetch(`${API}/client-error`, {
+    method: "POST", headers: {"Content-Type": "application/json"},
+    body: JSON.stringify({ message: String(e.reason), url: location.href })
+  }).catch(() => {});
+});
+
+loadSettings();
+refreshStatus();
+loadArchiveStatus();
+// Resume showing an in-progress install if one was already running (e.g. page reloaded)
+fetch(`${API}/deps/install/log`).then(r => r.json()).then(data => {
+  if (data.status === "installing" || data.status === "paused") {
+    setRunningButtons(true);
+    document.getElementById("install-log").style.display = "block";
+    document.getElementById("progress-wrap").style.display = "block";
+    renderProgress(data);
+    if (data.status === "paused") {
+      document.getElementById("pause-btn").style.display = "none";
+      document.getElementById("resume-btn").style.display = "inline-block";
+    }
+    pollTimer = setInterval(pollInstallLog, 1200);
+    pollInstallLog();
+  }
+}).catch(() => {});
+</script>
+</body>
+</html>

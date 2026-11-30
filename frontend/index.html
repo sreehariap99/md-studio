@@ -1,0 +1,655 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>MD Studio — GROMACS + Docking Workbench</title>
+<script src="https://3Dmol.org/build/3Dmol-min.js"></script>
+<style>
+:root{
+  --bg-0:#1a1d21;      /* deepest panel bg */
+  --bg-1:#212429;      /* main panel bg */
+  --bg-2:#282c33;      /* toolbar/header bg */
+  --bg-3:#31353d;      /* hover/raised */
+  --line:#3a3f47;
+  --text:#d8dade;
+  --text-dim:#8b909a;
+  --accent:#4fa8e0;    /* Maestro-ish blue highlight */
+  --accent-dim:#2c5c7d;
+  --ok:#5cbd6a;
+  --warn:#e0a94f;
+  --err:#e0614f;
+  --lig:#c264d6;
+  --mono: "SF Mono", "Consolas", "Menlo", monospace;
+  --ui: "Segoe UI", -apple-system, Helvetica, Arial, sans-serif;
+}
+*{box-sizing:border-box;}
+html,body{height:100%;margin:0;background:var(--bg-1);color:var(--text);
+  font-family:var(--ui);font-size:13px;overflow:hidden;}
+button{font-family:var(--ui);}
+
+/* ---------- App shell ---------- */
+#app{display:flex;flex-direction:column;height:100vh;}
+
+/* Menu bar */
+#menubar{display:flex;align-items:center;gap:2px;background:var(--bg-2);
+  padding:4px 8px;border-bottom:1px solid var(--line);font-size:12.5px;flex-shrink:0;position:relative;z-index:40;}
+#menubar .brand{font-weight:600;color:var(--accent);margin-right:14px;letter-spacing:.3px;}
+.menu-wrap{position:relative;}
+#menubar .mitem{padding:4px 9px;border-radius:3px;color:var(--text-dim);cursor:pointer;display:inline-block;}
+#menubar .mitem:hover{background:var(--bg-3);color:var(--text);}
+.menu-wrap.open .mitem{background:var(--bg-3);color:var(--text);}
+.dropdown{display:none;position:absolute;top:100%;left:0;background:var(--bg-1);
+  border:1px solid var(--line);border-radius:4px;box-shadow:0 8px 24px rgba(0,0,0,.5);
+  min-width:220px;padding:4px;z-index:50;}
+.menu-wrap.open .dropdown{display:block;}
+.dropdown .ditem{padding:7px 10px;border-radius:3px;cursor:pointer;color:var(--text);font-size:12.5px;
+  white-space:nowrap;}
+.dropdown .ditem:hover{background:var(--bg-3);color:var(--accent);}
+.dropdown .dsep{height:1px;background:var(--line);margin:4px 2px;}
+
+/* Toolbar */
+#toolbar{display:flex;align-items:center;gap:4px;background:var(--bg-2);
+  padding:6px 10px;border-bottom:1px solid var(--line);flex-shrink:0;flex-wrap:wrap;}
+.tbtn{display:flex;align-items:center;gap:6px;background:var(--bg-1);border:1px solid var(--line);
+  color:var(--text);padding:6px 11px;border-radius:4px;cursor:pointer;font-size:12.5px;
+  transition:background .12s,border-color .12s;white-space:nowrap;}
+.tbtn:hover{background:var(--bg-3);border-color:var(--accent-dim);}
+.tbtn:active{background:var(--accent-dim);}
+.tbtn.primary{background:var(--accent-dim);border-color:var(--accent);}
+.tbtn.primary:hover{background:var(--accent);}
+.tbtn.danger{border-color:#6d3833;}
+.tbtn.danger:hover{background:#5c2a26;border-color:var(--err);}
+.tbtn .dot{width:6px;height:6px;border-radius:50%;background:var(--text-dim);flex-shrink:0;}
+.tbtn.done .dot{background:var(--ok);}
+.tsep{width:1px;align-self:stretch;background:var(--line);margin:0 4px;}
+.tbtn-check{display:flex;align-items:center;gap:6px;color:var(--text-dim);font-size:12px;padding:0 6px;}
+
+/* Main 3-pane layout */
+#main{flex:1;display:flex;min-height:0;}
+
+/* Left: Workspace Navigator */
+#left-panel{width:260px;flex-shrink:0;background:var(--bg-1);border-right:1px solid var(--line);
+  display:flex;flex-direction:column;min-height:0;transition:width .15s;}
+#left-panel.collapsed{width:0;overflow:hidden;border:none;}
+.panel-header{padding:8px 10px;font-size:11px;font-weight:700;letter-spacing:.6px;
+  color:var(--text-dim);text-transform:uppercase;border-bottom:1px solid var(--line);
+  display:flex;justify-content:space-between;align-items:center;}
+.panel-header button{background:none;border:1px solid var(--line);color:var(--text-dim);
+  border-radius:3px;width:20px;height:20px;cursor:pointer;font-size:13px;line-height:1;}
+.panel-header button:hover{color:var(--text);border-color:var(--accent);}
+#job-list{flex:0 1 auto;overflow-y:auto;max-height:34%;border-bottom:1px solid var(--line);}
+.job-row{padding:7px 10px;cursor:pointer;border-left:2px solid transparent;
+  color:var(--text-dim);font-size:12.5px;display:flex;justify-content:space-between;align-items:center;gap:6px;}
+.job-row:hover{background:var(--bg-2);}
+.job-row.active{background:var(--bg-3);border-left-color:var(--accent);color:var(--text);}
+.job-row .stage-tag{font-size:10px;color:var(--accent);background:var(--accent-dim);
+  padding:1px 5px;border-radius:8px;white-space:nowrap;}
+.job-row span.jtitle{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+
+#hierarchy{flex:1;overflow-y:auto;padding:4px 0;}
+.tree-node{padding:5px 10px 5px 18px;color:var(--text-dim);font-size:12.5px;cursor:pointer;
+  display:flex;align-items:center;gap:6px;}
+.tree-node:hover{background:var(--bg-2);}
+.tree-node.folder{color:var(--text);font-weight:600;padding-left:10px;cursor:default;}
+.tree-node.folder:hover{background:none;}
+.tree-node .chk{width:11px;height:11px;border:1px solid var(--line);border-radius:2px;flex-shrink:0;}
+.tree-node.on .chk{background:var(--accent);border-color:var(--accent);}
+.tree-node .icon{opacity:.7;}
+.tree-node .fname{color:var(--text-dim);font-size:10.5px;margin-left:auto;opacity:.7;}
+.hierarchy-empty{padding:10px;color:var(--text-dim);font-size:11.5px;line-height:1.5;}
+
+/* Center: viewer */
+#center-panel{flex:1;display:flex;flex-direction:column;min-width:0;background:#0e0f11;}
+#viewer-toolbar{display:flex;align-items:center;gap:6px;padding:6px 10px;background:var(--bg-2);
+  border-bottom:1px solid var(--line);flex-shrink:0;flex-wrap:wrap;row-gap:6px;}
+#viewer-toolbar select,#viewer-toolbar button,#viewer-toolbar input[type=text]{background:var(--bg-1);color:var(--text);
+  border:1px solid var(--line);border-radius:3px;padding:4px 8px;font-size:12px;cursor:pointer;}
+#viewer-toolbar label.chk-label{display:flex;align-items:center;gap:5px;color:var(--text-dim);font-size:11.5px;cursor:pointer;}
+#viewer-title{margin-left:auto;color:var(--text-dim);font-size:11.5px;}
+#viewer-row2{width:100%;display:flex;align-items:center;gap:6px;flex-wrap:wrap;}
+#viewer{flex:1;position:relative;min-height:0;}
+#viewer .empty-state{position:absolute;inset:0;display:flex;flex-direction:column;
+  align-items:center;justify-content:center;color:var(--text-dim);gap:8px;pointer-events:none;}
+#viewer .empty-state .big{font-size:14px;}
+#viewer .empty-state .small{font-size:11.5px;max-width:340px;text-align:center;line-height:1.5;}
+
+/* Split-pane 3D compare (two synced 3Dmol viewers) */
+#split-view{display:none;flex:1;min-height:0;position:relative;}
+#split-view.active{display:flex;}
+#split-view.active ~ #viewer{display:none;}
+.split-pane{flex:1;position:relative;min-width:0;border-right:1px solid var(--line);}
+.split-pane:last-child{border-right:none;}
+.split-pane .split-label{position:absolute;top:6px;left:8px;z-index:5;font-size:11px;
+  color:var(--text-dim);background:rgba(14,15,17,.75);padding:2px 7px;border-radius:3px;
+  pointer-events:none;letter-spacing:.3px;}
+.split-pane .split-canvas{position:absolute;inset:0;}
+#split-toggle-btn.active{background:var(--accent);color:#08110c;border-color:var(--accent);}
+#frame-slider-wrap{display:none;align-items:center;gap:8px;padding:6px 10px;background:var(--bg-2);
+  border-top:1px solid var(--line);flex-shrink:0;}
+#frame-slider-wrap input[type=range]{flex:1;}
+#frame-slider-wrap span{font-size:11px;color:var(--text-dim);min-width:70px;text-align:right;}
+#frame-slider-wrap button{background:var(--bg-1);border:1px solid var(--line);color:var(--text);
+  border-radius:3px;padding:3px 9px;cursor:pointer;font-size:12px;}
+
+/* Right: Pipeline / parameters panel */
+#right-panel{width:380px;flex-shrink:0;background:var(--bg-1);border-left:1px solid var(--line);
+  display:flex;flex-direction:column;min-height:0;}
+#stage-tabs{display:flex;flex-wrap:wrap;border-bottom:1px solid var(--line);flex-shrink:0;}
+.stage-tab{flex:1 1 33%;padding:7px 3px;text-align:center;font-size:10.8px;color:var(--text-dim);
+  cursor:pointer;border-bottom:2px solid transparent;border-right:1px solid var(--line);}
+.stage-tab:hover{color:var(--text);}
+.stage-tab.active{color:var(--accent);border-bottom-color:var(--accent);background:var(--bg-2);}
+.stage-tab-group-label{flex:1 1 100%;padding:5px 10px 3px;font-size:9.5px;font-weight:700;
+  letter-spacing:.5px;text-transform:uppercase;color:var(--text-dim);background:var(--bg-0);
+  border-bottom:1px solid var(--line);cursor:default;}
+#stage-content{flex:1;overflow-y:auto;padding:12px;}
+
+.field-group{margin-bottom:14px;}
+.field-group label{display:block;font-size:11.5px;color:var(--text-dim);margin-bottom:4px;}
+.field-group input[type=text],.field-group input[type=number],.field-group select,.field-group textarea{
+  width:100%;background:var(--bg-0);border:1px solid var(--line);color:var(--text);
+  padding:6px 8px;border-radius:3px;font-size:12.5px;font-family:inherit;}
+.field-group textarea{font-family:var(--mono);font-size:11.5px;resize:vertical;}
+.field-group input[type=checkbox]{margin-right:6px;}
+.field-group input[type=file]{width:100%;font-size:11.5px;color:var(--text-dim);}
+.field-row{display:flex;gap:8px;}
+.field-row3{display:flex;gap:6px;}
+.field-row>.field-group,.field-row3>.field-group{flex:1;}
+.step-card{background:var(--bg-2);border:1px solid var(--line);border-radius:5px;
+  padding:10px;margin-bottom:10px;}
+.step-card h4{margin:0 0 8px;font-size:12.5px;color:var(--text);display:flex;
+  justify-content:space-between;align-items:center;}
+.step-card h4 .num{color:var(--accent);margin-right:6px;}
+.step-card h4 .htitle{display:flex;align-items:center;flex:1;min-width:0;}
+.step-card .hint{color:var(--text-dim);font-size:11px;margin:4px 0 8px;line-height:1.5;}
+.phase-banner{font-size:11px;font-weight:700;letter-spacing:.3px;color:var(--accent);
+  background:var(--accent-dim);border-radius:4px;padding:6px 10px;margin-bottom:10px;
+  opacity:.9;}
+
+/* Guidance note (!) icon + popover */
+.gnote-btn{flex-shrink:0;width:17px;height:17px;border-radius:50%;background:var(--bg-1);
+  border:1px solid var(--warn);color:var(--warn);font-size:11px;font-weight:800;line-height:15px;
+  text-align:center;cursor:pointer;margin-left:7px;user-select:none;}
+.gnote-btn:hover{background:var(--warn);color:#1a1d21;}
+
+/* Next-step guidance banner (bottom of every panel) */
+.next-step-banner{margin-top:4px;background:var(--bg-0);border:1px solid var(--accent-dim);
+  border-left:3px solid var(--accent);border-radius:4px;padding:9px 11px;font-size:11.5px;
+  color:var(--text);line-height:1.55;}
+.next-step-banner .ns-label{color:var(--accent);font-weight:700;letter-spacing:.3px;
+  font-size:10px;text-transform:uppercase;margin-bottom:3px;}
+.next-step-banner .ns-fork{margin-top:6px;padding-top:6px;border-top:1px dashed var(--line);
+  color:var(--warn);}
+.next-step-banner .ns-fork b{color:var(--warn);}
+.next-step-banner button.ns-go{margin-top:7px;background:var(--accent-dim);border:1px solid var(--accent);
+  color:#fff;padding:4px 10px;border-radius:3px;cursor:pointer;font-size:11px;}
+.next-step-banner button.ns-go:hover{background:var(--accent);}
+
+/* Before/after compare control inside a step-card */
+.diff-row{display:flex;align-items:center;gap:6px;margin-top:8px;padding-top:8px;
+  border-top:1px dashed var(--line);flex-wrap:wrap;}
+.diff-row .dlabel{font-size:10.5px;color:var(--text-dim);text-transform:uppercase;letter-spacing:.4px;}
+.diff-row button{background:var(--bg-1);border:1px solid var(--line);color:var(--text);
+  padding:3px 9px;border-radius:3px;cursor:pointer;font-size:11px;}
+.diff-row button:hover{border-color:var(--accent);color:var(--accent);}
+.diff-row button.active{background:var(--accent-dim);border-color:var(--accent);color:#fff;}
+.diff-row .dstate{font-size:10.5px;color:var(--text-dim);margin-left:auto;}
+
+/* Auto/Manual pill labels for coordinate entry */
+.mode-pill{display:inline-block;font-size:9.5px;font-weight:700;letter-spacing:.4px;
+  text-transform:uppercase;padding:1px 6px;border-radius:8px;margin-left:6px;}
+.mode-pill.auto{color:var(--ok);border:1px solid var(--ok);}
+.mode-pill.manual{color:var(--text-dim);border:1px solid var(--line);}
+.run-btn{width:100%;background:var(--accent-dim);border:1px solid var(--accent);color:#fff;
+  padding:7px;border-radius:4px;cursor:pointer;font-size:12.5px;font-weight:600;}
+.run-btn:hover{background:var(--accent);}
+.run-btn:disabled{opacity:.4;cursor:not-allowed;}
+.run-btn.secondary{background:var(--bg-1);border-color:var(--line);color:var(--text);font-weight:500;}
+.run-btn.secondary:hover{background:var(--bg-3);border-color:var(--accent-dim);}
+.run-btn.warn{background:#5c4a26;border-color:var(--warn);}
+.run-btn.warn:hover{background:#7a6230;}
+.run-btn.err{background:#5c2a26;border-color:var(--err);}
+.run-btn.err:hover{background:#7a352f;}
+.btn-row{display:flex;gap:6px;}
+.btn-row>.run-btn{flex:1;margin-bottom:0;}
+.status-pill{font-size:10px;padding:1px 7px;border-radius:8px;background:var(--bg-1);
+  color:var(--text-dim);border:1px solid var(--line);}
+.status-pill.running{color:var(--warn);border-color:var(--warn);}
+.status-pill.done{color:var(--ok);border-color:var(--ok);}
+.status-pill.error{color:var(--err);border-color:var(--err);}
+.status-pill.paused{color:var(--warn);border-color:var(--warn);}
+.status-pill.killed{color:var(--err);border-color:var(--err);}
+
+.global-error-banner{position:sticky;top:0;left:0;right:0;z-index:9999;
+  display:flex;align-items:center;gap:10px;padding:9px 14px;
+  background:#3a1414;border-bottom:1px solid var(--err);color:#ffd7d7;
+  font-size:13px;}
+.global-error-banner .geb-icon{font-size:15px;flex:0 0 auto;}
+.global-error-banner .geb-text{flex:1 1 auto;overflow:hidden;text-overflow:ellipsis;
+  white-space:nowrap;}
+.global-error-banner button{flex:0 0 auto;background:transparent;color:#ffd7d7;
+  border:1px solid var(--err);border-radius:5px;padding:3px 10px;cursor:pointer;
+  font-size:12px;}
+.global-error-banner button:hover{background:var(--err);color:#1a0000;}
+.global-error-banner #geb-dismiss{border:none;padding:3px 8px;font-size:13px;}
+
+.progress-outer{width:100%;height:8px;background:var(--bg-0);border:1px solid var(--line);
+  border-radius:4px;overflow:hidden;margin:8px 0;}
+.progress-inner{height:100%;background:var(--accent);width:0%;transition:width .3s;}
+.progress-inner.resumed{background:var(--warn);}
+.progress-label{font-size:11px;color:var(--text-dim);display:flex;justify-content:space-between;}
+.gpu-toggle-row{display:flex;align-items:center;gap:8px;margin:6px 0;}
+.gpu-toggle-row label{display:flex;align-items:center;gap:6px;cursor:pointer;}
+.gpu-toggle-row input[type=checkbox]:disabled + span{opacity:.5;}
+.gpu-pill{font-size:10px;padding:1px 7px;border-radius:8px;border:1px solid var(--line);}
+.gpu-pill.on{color:var(--ok);border-color:var(--ok);}
+.gpu-pill.off{color:var(--text-dim);}
+.gpu-pill.unavailable{color:var(--err);border-color:var(--err);}
+
+.stat-grid{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:8px 0;}
+.stat-card{background:var(--bg-0);border:1px solid var(--line);border-radius:4px;padding:6px 8px;}
+.stat-card .v{font-size:14px;color:var(--accent);font-weight:600;}
+.stat-card .k{font-size:10px;color:var(--text-dim);text-transform:uppercase;letter-spacing:.4px;}
+.result-img{width:100%;border-radius:4px;border:1px solid var(--line);margin:6px 0;display:block;}
+.mini-table{width:100%;border-collapse:collapse;font-size:11px;margin:6px 0;}
+.mini-table th,.mini-table td{padding:3px 5px;text-align:left;border-bottom:1px solid var(--line);color:var(--text-dim);}
+.mini-table th{color:var(--text);font-weight:600;}
+.mini-table tr:hover td{color:var(--text);}
+
+/* Bottom: log console */
+#console-wrap{height:190px;flex-shrink:0;background:var(--bg-0);border-top:1px solid var(--line);
+  display:flex;flex-direction:column;transition:height .15s;}
+#console-wrap.collapsed{height:0;overflow:hidden;border:none;}
+#console-header{display:flex;align-items:center;gap:10px;padding:5px 10px;background:var(--bg-2);
+  border-bottom:1px solid var(--line);font-size:11px;color:var(--text-dim);}
+#console-header .status-pill{margin-left:auto;}
+#console-header button{background:none;border:1px solid var(--line);color:var(--text-dim);
+  border-radius:3px;padding:2px 8px;cursor:pointer;font-size:11px;}
+#console-header button:hover{color:var(--text);border-color:var(--accent);}
+#generic-stop-btn{color:#e07a7a;border-color:#e07a7a;}
+#generic-stop-btn:hover{color:#fff;background:#e07a7a;}
+#generic-restart-btn{color:#e0b95a;border-color:#e0b95a;}
+#generic-restart-btn:hover{color:#fff;background:#e0b95a;}
+#generic-progress-wrap{padding:6px 10px 4px;border-bottom:1px solid var(--line);background:var(--bg-2);}
+#generic-progress-bar.indeterminate{background-image:linear-gradient(90deg,var(--accent) 0%,var(--accent) 40%,transparent 40%,transparent 60%,var(--accent) 60%,var(--accent) 100%);
+  background-size:200% 100%;animation:genindet 1.2s linear infinite;}
+@keyframes genindet{from{background-position:0% 0;}to{background-position:-200% 0;}}
+#console{flex:1;overflow-y:auto;padding:8px 10px;font-family:var(--mono);font-size:11.5px;
+  color:#a9d4a0;white-space:pre-wrap;line-height:1.5;}
+#console .err-line{color:var(--err);}
+
+/* Step-failure diagnostics panel — shown above the raw console log whenever
+   a step ends in error, with exactly which step/file failed and how to fix
+   it, instead of making the person read a wall of subprocess output. */
+#error-panel{display:none;flex-shrink:0;background:#2a1c1a;border-bottom:1px solid var(--err);
+  padding:8px 10px;font-size:11.5px;color:var(--text);}
+#error-panel.show{display:block;}
+#error-panel .ep-head{display:flex;align-items:center;gap:8px;font-weight:600;color:var(--err);}
+#error-panel .ep-head .ep-icon{font-size:14px;}
+#error-panel .ep-dismiss{margin-left:auto;background:none;border:1px solid var(--line);
+  color:var(--text-dim);border-radius:3px;padding:1px 7px;cursor:pointer;font-size:11px;}
+#error-panel .ep-dismiss:hover{color:var(--text);border-color:var(--accent);}
+#error-panel .ep-row{margin-top:5px;display:flex;gap:6px;line-height:1.5;}
+#error-panel .ep-label{color:var(--text-dim);flex-shrink:0;min-width:70px;}
+#error-panel .ep-value{color:var(--text);word-break:break-word;}
+#error-panel .ep-value.mono{font-family:var(--mono);}
+#error-panel .ep-fix{margin-top:6px;padding:6px 8px;background:var(--bg-1);border-left:3px solid var(--ok);
+  border-radius:3px;}
+#error-panel .ep-fix .ep-label{color:var(--ok);}
+#error-panel .ep-actions{margin-top:6px;display:flex;gap:6px;}
+#error-panel .ep-actions button{background:none;border:1px solid var(--line);color:var(--text-dim);
+  border-radius:3px;padding:2px 8px;cursor:pointer;font-size:11px;}
+#error-panel .ep-actions button:hover{color:var(--text);border-color:var(--accent);}
+
+/* Modal */
+.modal-backdrop{position:fixed;inset:0;background:rgba(0,0,0,.55);display:none;
+  align-items:center;justify-content:center;z-index:100;}
+.modal-backdrop.show{display:flex;}
+.modal{width:480px;max-height:80vh;overflow-y:auto;background:var(--bg-1);
+  border:1px solid var(--line);border-radius:6px;box-shadow:0 10px 40px rgba(0,0,0,.5);}
+.modal.wide{width:640px;}
+.modal-header{padding:12px 16px;background:var(--bg-2);border-bottom:1px solid var(--line);
+  display:flex;justify-content:space-between;align-items:center;border-radius:6px 6px 0 0;}
+.modal-header h3{margin:0;font-size:13.5px;}
+.modal-header button{background:none;border:none;color:var(--text-dim);font-size:16px;cursor:pointer;}
+.modal-body{padding:16px;}
+.modal-body pre{white-space:pre-wrap;font-family:var(--mono);font-size:11.5px;color:var(--text-dim);line-height:1.6;}
+.modal-footer{padding:12px 16px;border-top:1px solid var(--line);display:flex;justify-content:flex-end;gap:8px;}
+
+::-webkit-scrollbar{width:9px;height:9px;}
+::-webkit-scrollbar-track{background:var(--bg-1);}
+::-webkit-scrollbar-thumb{background:var(--bg-3);border-radius:5px;}
+::-webkit-scrollbar-thumb:hover{background:var(--line);}
+</style>
+</head>
+<body>
+<div id="app">
+
+  <!-- Global job-failure banner: shown from any tab whenever the active
+       job's status flips to 'error', so a fatal pipeline error (e.g. a
+       failed gmx/acpype/antechamber step) can never pass by unnoticed
+       just because the console pane isn't the tab currently in view. -->
+  <div id="global-error-banner" class="global-error-banner" style="display:none;">
+    <span class="geb-icon">⚠</span>
+    <span class="geb-text" id="global-error-text"></span>
+    <button type="button" id="geb-view-log">View log</button>
+    <button type="button" id="geb-dismiss" aria-label="Dismiss">✕</button>
+  </div>
+
+  <!-- Menu bar -->
+  <div id="menubar">
+    <span class="brand">MD Studio</span>
+
+    <div class="menu-wrap" id="menu-wrap-file">
+      <span class="mitem" onclick="toggleMenu('menu-wrap-file')">File</span>
+      <div class="dropdown">
+        <div class="ditem" onclick="closeMenus();openModal('modal-newjob')">＋ New Job…</div>
+        <div class="ditem" onclick="closeMenus();openModal('modal-openproject')">📂 Open Project…</div>
+        <div class="ditem" onclick="closeMenus();fetchJobs()">⟳ Refresh Job List</div>
+        <div class="dsep"></div>
+        <div class="ditem" onclick="closeMenus();saveCurrentJobFile()">💾 Save Job File (.mdstudiojob)</div>
+        <div class="ditem" onclick="closeMenus();downloadCurrentJob()">⬇ Download Current Job (.zip)</div>
+        <div class="ditem" onclick="closeMenus();forgetCurrentJob()">📤 Close Project (keep files on disk)</div>
+        <div class="ditem" onclick="closeMenus();deleteCurrentJob()">🗑 Delete Current Job</div>
+        <div class="dsep"></div>
+        <div class="ditem" onclick="closeMenus();exportErrorLog()">⚠ Export Error Log</div>
+      </div>
+    </div>
+
+    <div class="menu-wrap" id="menu-wrap-edit">
+      <span class="mitem" onclick="toggleMenu('menu-wrap-edit')">Edit</span>
+      <div class="dropdown">
+        <div class="ditem" onclick="closeMenus();clearConsole()">Clear Console</div>
+        <div class="ditem" onclick="closeMenus();resetViewer()">Reset Viewer</div>
+        <div class="dsep"></div>
+        <div class="ditem" onclick="closeMenus();openSettings()">⚙ Settings…</div>
+      </div>
+    </div>
+
+    <div class="menu-wrap" id="menu-wrap-workspace">
+      <span class="mitem" onclick="toggleMenu('menu-wrap-workspace')">Workspace</span>
+      <div class="dropdown">
+        <div class="ditem" onclick="closeMenus();refreshFiles()">⟳ Refresh Files</div>
+        <div class="ditem" onclick="closeMenus();loadCurrentIntoViewer()">👁 Load Structure in Viewer</div>
+        <div class="ditem" onclick="closeMenus();downloadCurrentJob()">⬇ Download Job Folder (.zip)</div>
+      </div>
+    </div>
+
+    <div class="menu-wrap" id="menu-wrap-scripts">
+      <span class="mitem" onclick="toggleMenu('menu-wrap-scripts')">Scripts</span>
+      <div class="dropdown">
+        <div class="ditem" onclick="closeMenus();showReadme()">View Pipeline Guide (README)</div>
+      </div>
+    </div>
+
+    <a href="/dependencies" target="_blank" class="mitem" style="text-decoration:none;">⬇ Dependencies</a>
+
+    <div class="menu-wrap" id="menu-wrap-view">
+      <span class="mitem" onclick="toggleMenu('menu-wrap-view')">View</span>
+      <div class="dropdown">
+        <div class="ditem" onclick="closeMenus();togglePanel('left-panel')">Toggle Left Panel</div>
+        <div class="ditem" onclick="closeMenus();togglePanel('console-wrap')">Toggle Console</div>
+        <div class="ditem" onclick="closeMenus();toggleGridBox()">Toggle Docking Grid Box</div>
+        <div class="ditem" onclick="closeMenus();zoomToFit()">Zoom to Fit</div>
+      </div>
+    </div>
+
+    <div class="menu-wrap" id="menu-wrap-window">
+      <span class="mitem" onclick="toggleMenu('menu-wrap-window')">Window</span>
+      <div class="dropdown">
+        <div class="ditem" onclick="closeMenus();resetLayout()">Reset Layout</div>
+      </div>
+    </div>
+
+    <div class="menu-wrap" id="menu-wrap-help">
+      <span class="mitem" onclick="toggleMenu('menu-wrap-help')">Help</span>
+      <div class="dropdown">
+        <div class="ditem" onclick="closeMenus();showAbout()">About MD Studio</div>
+        <div class="ditem" onclick="closeMenus();showReadme()">Open Documentation</div>
+      </div>
+    </div>
+
+    <span style="margin-left:auto;color:var(--text-dim);font-size:11.5px;padding-right:6px;" id="backend-status">
+      backend: checking…
+    </span>
+  </div>
+
+  <!-- Toolbar -->
+  <div id="toolbar">
+    <button class="tbtn primary" onclick="openModal('modal-newjob')">＋ New Job</button>
+    <button class="tbtn" onclick="openModal('modal-openproject')">📂 Open Project</button>
+    <div class="tsep"></div>
+    <button class="tbtn" onclick="refreshFiles()">⟳ Refresh Files</button>
+    <button class="tbtn" onclick="loadCurrentIntoViewer()">👁 Load in Viewer</button>
+    <button class="tbtn" onclick="saveCurrentJobFile()">💾 Save Job File</button>
+    <button class="tbtn" onclick="downloadCurrentJob()">⬇ Download Job</button>
+    <button class="tbtn danger" onclick="deleteCurrentJob()">🗑 Delete Job</button>
+    <div class="tsep"></div>
+    <label class="tbtn-check"><input type="checkbox" id="toolbar-gridbox-toggle" onchange="syncGridBoxToggle(this.checked)"> Show Grid Box</label>
+  </div>
+
+  <!-- Main 3-pane -->
+  <div id="main">
+
+    <!-- LEFT: Workspace Navigator -->
+    <div id="left-panel">
+      <div class="panel-header">Entry List <button onclick="fetchJobs()" title="Refresh">⟳</button></div>
+      <div id="job-list"></div>
+      <div class="panel-header">Structure Hierarchy</div>
+      <div id="hierarchy"><div class="hierarchy-empty">Select a job to see its structures here.</div></div>
+    </div>
+
+    <!-- CENTER: Viewer -->
+    <div id="center-panel">
+      <div id="viewer-toolbar">
+        <select id="viewer-file-select" onchange="loadCurrentIntoViewer()" title="Primary structure (protein / complex)">
+          <option value="">— select a structure file —</option>
+        </select>
+        <select id="viewer-overlay-select" onchange="loadOverlayIntoViewer()" title="Ligand / docked pose overlay">
+          <option value="">— no ligand overlay —</option>
+        </select>
+        <select id="viewer-style" onchange="applyViewerStyle()">
+          <option value="cartoon">Cartoon</option>
+          <option value="stick">Stick</option>
+          <option value="line">Line</option>
+          <option value="sphere">Sphere (VDW)</option>
+        </select>
+        <button onclick="zoomToFit()">Zoom to Fit</button>
+        <button id="split-toggle-btn" onclick="toggleSplitView()" title="Side-by-side Before/After 3D compare, synced camera">⬌ Split Compare</button>
+        <span class="gnote-btn" title="Guidance notes" onclick="gnote('split-compare','Split Compare')">!</span>
+        <span id="viewer-title">no job selected</span>
+        <div id="viewer-row2">
+          <label class="chk-label"><input type="checkbox" id="viewer-gridbox-check" onchange="syncGridBoxToggle(this.checked)"> Docking grid box</label>
+          <label class="chk-label"><input type="checkbox" id="viewer-water-surface" onchange="applyViewerStyle()"> Water surface</label>
+          <span id="grid-box-readout" style="color:var(--text-dim);font-size:11px;"></span>
+        </div>
+      </div>
+      <div id="split-view">
+        <div class="split-pane" id="split-pane-before">
+          <span class="split-label" id="split-label-before">BEFORE</span>
+          <div class="split-canvas" id="split-canvas-before"></div>
+        </div>
+        <div class="split-pane" id="split-pane-after">
+          <span class="split-label" id="split-label-after">AFTER</span>
+          <div class="split-canvas" id="split-canvas-after"></div>
+        </div>
+      </div>
+      <div id="viewer">
+        <div class="empty-state" id="viewer-empty">
+          <div class="big">No structure loaded</div>
+          <div class="small">Create a job, upload a PDB, run a prep step, then pick the
+          output file above and click "Load in Viewer". Ligand/pose files can be overlaid
+          alongside the protein, and the docking grid box (set in the Docking tab) renders live.</div>
+        </div>
+      </div>
+      <div id="frame-slider-wrap">
+        <button onclick="stepFrame(-1)">◀</button>
+        <button id="frame-play-btn" onclick="toggleFramePlay()">▶</button>
+        <input type="range" id="frame-slider" min="0" max="0" value="0" oninput="setFrame(parseInt(this.value))">
+        <button onclick="stepFrame(1)">▶</button>
+        <span id="frame-label">frame 0/0</span>
+      </div>
+    </div>
+
+    <!-- RIGHT: Pipeline panel -->
+    <div id="right-panel">
+      <div id="stage-tabs">
+        <div class="stage-tab-group-label" title="Dock a ligand, then take the automatically-selected best complex through prep to production MD — all in GROMACS">Docking → GROMACS MD Pipeline</div>
+        <div class="stage-tab active" data-tab="ligand" onclick="selectTab('ligand')" title="Prep the ligand and define the docking pocket">Ligand &amp; Pocket</div>
+        <div class="stage-tab" data-tab="prep" onclick="selectTab('prep')" title="Repair and protonate the receptor before docking (also used by the protein-only track)">System Prep</div>
+        <div class="stage-tab" data-tab="dock" onclick="selectTab('dock')" title="Phase 1: Dock with AutoDock Vina — the best-scoring (lowest-affinity) pose is auto-selected, no manual pose picking">Docking</div>
+        <div class="stage-tab" data-tab="complex" onclick="selectTab('complex')" title="Phase 2: Parameterize the ligand (GAFF2) and build a solvated, ionized, GROMACS-ready protein-ligand complex">Complex Prep</div>
+        <div class="stage-tab" data-tab="md" onclick="selectTab('md')" title="Phase 3: Staged GROMACS MD — energy minimization, NVT, NPT, production (works for both the docked complex and a protein-only job)">MD Run (GROMACS)</div>
+        <div class="stage-tab" data-tab="analysis" onclick="selectTab('analysis')" title="Phase 4: Analyze the production trajectory (RMSD, RMSF, H-bonds, contacts...)">Analysis</div>
+        <div class="stage-tab-group-label" title="Screen many ligands against this job's prepared receptor + docking box at once">Batch Screening</div>
+        <div class="stage-tab" data-tab="batch" onclick="selectTab('batch')" title="Dock (and optionally MM/GBSA-rank) a whole list of ligands against this receptor, sequentially/queued">Batch</div>
+      </div>
+      <div id="stage-content"></div>
+    </div>
+  </div>
+
+  <!-- BOTTOM: Console -->
+  <div id="console-wrap">
+    <div id="console-header">
+      <span>Job Console — <span id="console-job-name">no job</span></span>
+      <button id="generic-stop-btn" onclick="genericStopStep()" title="Kill the currently running step right now" style="display:none;">Stop</button>
+      <button id="generic-restart-btn" onclick="genericRestartStep()" title="Stop (if running), clear this step's output, and run it again from scratch" style="display:none;">Restart</button>
+      <button onclick="clearConsole()">Clear</button>
+      <span class="status-pill" id="console-status">idle</span>
+    </div>
+    <div id="generic-progress-wrap" style="display:none;">
+      <div class="progress-outer"><div id="generic-progress-bar" class="progress-inner" style="width:0%;"></div></div>
+      <div class="progress-label"><span id="generic-progress-text">—</span><span id="generic-progress-pct">0%</span></div>
+    </div>
+    <div id="error-panel"></div>
+    <div id="console"></div>
+  </div>
+</div>
+
+<!-- New Job modal -->
+<div class="modal-backdrop" id="modal-newjob">
+  <div class="modal">
+    <div class="modal-header"><h3>New Job / Entry <span class="gnote-btn" title="Guidance notes" onclick="gnote('newjob-modal','New Job / Entry')">!</span></h3><button onclick="closeModal('modal-newjob')">✕</button></div>
+    <div class="modal-body">
+      <div class="field-group">
+        <label>Job title</label>
+        <input type="text" id="new-job-title" placeholder="e.g. 1GZX — apo prep">
+      </div>
+      <div class="field-group">
+        <label>Upload starting structure (.pdb)</label>
+        <input type="file" id="new-job-file" accept=".pdb">
+      </div>
+      <div class="field-group">
+        <label>Save location (optional)</label>
+        <div class="hint">Where this job's folder gets created. Leave blank to use the default save
+        directory (Edit → Settings). Otherwise, paste a folder path — a subfolder for this job is
+        created inside it, so the same folder can be reused for multiple jobs.</div>
+        <input type="text" id="new-job-location" placeholder="(default save directory)">
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="tbtn" onclick="closeModal('modal-newjob')">Cancel</button>
+      <button class="tbtn primary" onclick="createJob()">Create &amp; Upload</button>
+    </div>
+  </div>
+</div>
+
+<!-- Open Project modal: reopen an existing job folder by path, or import a
+     saved Job File (.mdstudiojob) -->
+<div class="modal-backdrop" id="modal-openproject">
+  <div class="modal">
+    <div class="modal-header"><h3>Open Project <span class="gnote-btn" title="Guidance notes" onclick="gnote('openproject-modal','Open Project')">!</span></h3><button onclick="closeModal('modal-openproject')">✕</button></div>
+    <div class="modal-body">
+      <div class="field-group">
+        <label>Option A — Open an existing job folder by path</label>
+        <div class="hint">Points MD Studio at a job folder already on disk (e.g. one you saved
+        earlier, or a shared/network folder) and opens it in place — files stay exactly where they
+        are.</div>
+        <input type="text" id="open-project-path" placeholder="/path/to/job/folder">
+        <button class="tbtn primary" style="margin-top:8px;" onclick="openProjectByPath()">Open Folder</button>
+      </div>
+      <hr style="border-color:var(--border);margin:14px 0;">
+      <div class="field-group">
+        <label>Option B — Import a Job File</label>
+        <div class="hint">Restores a project from a <code>.mdstudiojob</code> file saved with
+        File → Save Job File — every file and all job info, exactly as it was when saved.</div>
+        <input type="file" id="import-job-file" accept=".mdstudiojob,.zip">
+        <label style="margin-top:8px;">Extract into (optional)</label>
+        <div class="hint">Leave blank to restore into the default save directory, or paste a folder
+        path to restore the project there instead.</div>
+        <input type="text" id="import-job-location" placeholder="(default save directory)">
+        <button class="tbtn primary" style="margin-top:8px;" onclick="importJobFile()">Import Job File</button>
+      </div>
+      <div id="open-project-msg" class="hint"></div>
+    </div>
+    <div class="modal-footer">
+      <button class="tbtn" onclick="closeModal('modal-openproject')">Close</button>
+    </div>
+  </div>
+</div>
+
+<!-- Guidance note modal (the "!" popovers) -->
+<div class="modal-backdrop" id="modal-gnote">
+  <div class="modal">
+    <div class="modal-header"><h3 id="gnote-title">Guidance</h3><button onclick="closeModal('modal-gnote')">✕</button></div>
+    <div class="modal-body"><div id="gnote-body" style="font-size:12.5px;line-height:1.7;color:var(--text);white-space:pre-wrap;"></div></div>
+    <div class="modal-footer">
+      <button class="tbtn primary" onclick="closeModal('modal-gnote')">Got it</button>
+    </div>
+  </div>
+</div>
+
+<!-- Generic info modal (README / About) -->
+<div class="modal-backdrop" id="modal-info">
+  <div class="modal wide">
+    <div class="modal-header"><h3 id="modal-info-title">Info</h3><button onclick="closeModal('modal-info')">✕</button></div>
+    <div class="modal-body"><pre id="modal-info-body">Loading…</pre></div>
+    <div class="modal-footer">
+      <button class="tbtn primary" onclick="closeModal('modal-info')">Close</button>
+    </div>
+  </div>
+</div>
+
+<!-- Settings: jobs/deps/checkpoint directories + dependency cache status -->
+<div class="modal-backdrop" id="modal-settings">
+  <div class="modal wide">
+    <div class="modal-header"><h3>Settings <span class="gnote-btn" title="Guidance notes" onclick="gnote('settings-modal','Settings')">!</span></h3><button onclick="closeModal('modal-settings')">✕</button></div>
+    <div class="modal-body">
+      <div class="field-group">
+        <label>Default save directory (jobs_dir)</label>
+        <div class="hint">Every job's files live under here. This is "save everything to" — local ./jobs, or a Drive path on Colab.</div>
+        <input type="text" id="settings-jobs-dir" placeholder="/path/to/jobs">
+      </div>
+      <div class="field-group">
+        <label>Checkpoint directory (optional override)</label>
+        <div class="hint">Where GROMACS mdrun checkpoint (.cpt) files are written. Leave blank to keep them inside each job's own folder (default).</div>
+        <input type="text" id="settings-checkpoint-dir" placeholder="(default: inside each job folder)">
+      </div>
+      <div class="field-group">
+        <label>MD output directory (optional — save simulation results elsewhere)</label>
+        <div class="hint">When set, finished GROMACS production MD output (trajectory, log, final
+        structure, topology files — from either the docked-complex track or the protein-only track)
+        is also copied here, into its own <code>&lt;job title&gt;_&lt;job id&gt;/</code> subfolder, in
+        addition to staying in the job's own workspace above. Leave blank to keep MD output only
+        inside each job's folder.</div>
+        <input type="text" id="settings-md-output-dir" placeholder="(default: only inside each job folder)">
+      </div>
+      <div id="settings-save-msg" class="hint"></div>
+      <hr style="border-color:var(--border);margin:14px 0;">
+      <div class="field-group">
+        <label>Dependencies (GROMACS, RDKit, AmberTools, acpype, Vina, Open Babel…)</label>
+        <div class="hint">Downloading/installing and reusing the tool environment has its own dedicated page — <a href="/dependencies" target="_blank" style="color:var(--accent);">open Dependencies →</a></div>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="tbtn" onclick="resetSettingsToDefaults()">Reset to defaults</button>
+      <button class="tbtn" onclick="closeModal('modal-settings')">Cancel</button>
+      <button class="tbtn primary" onclick="saveSettings()">Save</button>
+    </div>
+  </div>
+</div>
+
+
+<script src="static/js/app.js"></script>
+</body>
+</html>

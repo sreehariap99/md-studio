@@ -1,0 +1,628 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>MD Studio — Interactive Web Preview (PDB 4HJO)</title>
+<script src="https://3Dmol.org/build/3Dmol-min.js"></script>
+<style>
+  :root {
+    --bg-0: #16191d;
+    --bg-1: #1f2329;
+    --bg-2: #272c34;
+    --bg-3: #323842;
+    --line: #3b424d;
+    --text: #dce0e6;
+    --text-dim: #9299a6;
+    --accent: #4fa8e0;
+    --accent-dim: #265475;
+    --ok: #5cbd6a;
+    --warn: #e0a94f;
+    --lig: #c264d6;
+    --mono: "SF Mono", Consolas, Menlo, monospace;
+    --ui: "Segoe UI", -apple-system, Helvetica, Arial, sans-serif;
+  }
+  * { box-sizing: border-box; }
+  html, body {
+    height: 100%;
+    margin: 0;
+    background: var(--bg-0);
+    color: var(--text);
+    font-family: var(--ui);
+    font-size: 13px;
+  }
+  a { color: var(--accent); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+
+  #shell {
+    display: flex;
+    flex-direction: column;
+    height: 100vh;
+  }
+
+  /* Demo Transparency Banner */
+  #demo-banner {
+    background: linear-gradient(90deg, #1b3650 0%, #243b55 100%);
+    border-bottom: 1px solid #355d82;
+    padding: 8px 14px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+    font-size: 12.5px;
+  }
+  .banner-left {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+  .demo-pill {
+    background: var(--warn);
+    color: #16191d;
+    font-weight: 700;
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    padding: 2px 8px;
+    border-radius: 4px;
+  }
+  .banner-links {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    font-weight: 600;
+  }
+  .banner-btn {
+    background: rgba(255,255,255,0.1);
+    border: 1px solid rgba(255,255,255,0.22);
+    color: #fff !important;
+    padding: 4px 10px;
+    border-radius: 5px;
+    font-size: 12px;
+  }
+  .banner-btn:hover { background: rgba(255,255,255,0.18); text-decoration: none; }
+
+  /* Toolbar */
+  #toolbar {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    background: var(--bg-2);
+    padding: 7px 12px;
+    border-bottom: 1px solid var(--line);
+    flex-wrap: wrap;
+  }
+  .brand-title {
+    font-weight: 700;
+    color: var(--accent);
+    margin-right: 10px;
+    font-size: 14px;
+  }
+  .tbtn {
+    background: var(--bg-1);
+    border: 1px solid var(--line);
+    color: var(--text);
+    padding: 5px 10px;
+    border-radius: 4px;
+    cursor: pointer;
+    font-size: 12px;
+  }
+  .tbtn:hover { background: var(--bg-3); border-color: var(--accent-dim); }
+  .tbtn.active { background: var(--accent-dim); border-color: var(--accent); color: #fff; }
+
+  /* Workspace Split */
+  #workspace {
+    flex: 1;
+    display: grid;
+    grid-template-columns: 1.25fr 1fr;
+    min-height: 0;
+  }
+
+  /* Left: 3D Viewer + Console */
+  #left-pane {
+    display: flex;
+    flex-direction: column;
+    border-right: 1px solid var(--line);
+    min-height: 0;
+  }
+  #viewer-wrap {
+    position: relative;
+    flex: 1;
+    min-height: 280px;
+    background: #0e1116;
+  }
+  #viewer {
+    width: 100%;
+    height: 100%;
+    position: relative;
+  }
+  #viewer-hud {
+    position: absolute;
+    top: 10px;
+    left: 10px;
+    z-index: 10;
+    background: rgba(22, 25, 29, 0.85);
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    padding: 6px 10px;
+    font-size: 11.5px;
+    color: var(--text);
+    pointer-events: none;
+  }
+  #viewer-status {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--text-dim);
+    font-size: 13px;
+    pointer-events: none;
+    z-index: 5;
+  }
+
+  #console-wrap {
+    height: 170px;
+    background: #111418;
+    border-top: 1px solid var(--line);
+    display: flex;
+    flex-direction: column;
+  }
+  #console-head {
+    background: var(--bg-2);
+    padding: 4px 10px;
+    font-size: 11.5px;
+    color: var(--text-dim);
+    border-bottom: 1px solid var(--line);
+    display: flex;
+    justify-content: space-between;
+  }
+  #console-log {
+    flex: 1;
+    margin: 0;
+    padding: 8px 10px;
+    overflow-y: auto;
+    font-family: var(--mono);
+    font-size: 11.5px;
+    line-height: 1.5;
+    color: #9ed2a6;
+    white-space: pre-wrap;
+  }
+
+  /* Right: Pipeline Tabs */
+  #right-pane {
+    display: flex;
+    flex-direction: column;
+    background: var(--bg-1);
+    min-height: 0;
+  }
+  #tabs {
+    display: flex;
+    background: var(--bg-2);
+    border-bottom: 1px solid var(--line);
+    overflow-x: auto;
+  }
+  .tab {
+    padding: 9px 13px;
+    cursor: pointer;
+    color: var(--text-dim);
+    border-bottom: 2px solid transparent;
+    font-size: 12.5px;
+    font-weight: 500;
+    white-space: nowrap;
+  }
+  .tab:hover { color: var(--text); background: var(--bg-3); }
+  .tab.active {
+    color: var(--accent);
+    border-bottom-color: var(--accent);
+    background: var(--bg-1);
+  }
+  #panel-body {
+    flex: 1;
+    overflow-y: auto;
+    padding: 16px;
+  }
+
+  .card {
+    background: var(--bg-2);
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    padding: 13px 15px;
+    margin-bottom: 12px;
+  }
+  .card h3 {
+    margin: 0 0 6px;
+    font-size: 13.5px;
+    color: #fff;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .card p {
+    margin: 0 0 10px;
+    color: var(--text-dim);
+    font-size: 12.5px;
+  }
+  .sample-tag {
+    font-size: 10.5px;
+    font-weight: 600;
+    color: var(--warn);
+    border: 1px solid rgba(224, 169, 79, 0.45);
+    padding: 1px 6px;
+    border-radius: 4px;
+  }
+  .cmd-box {
+    background: var(--bg-0);
+    border: 1px solid var(--line);
+    border-radius: 4px;
+    padding: 7px 9px;
+    font-family: var(--mono);
+    font-size: 11.5px;
+    color: #93c5fd;
+    overflow-x: auto;
+    margin-bottom: 8px;
+  }
+  table.data-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 12px;
+  }
+  table.data-table th, table.data-table td {
+    text-align: left;
+    padding: 6px 8px;
+    border-bottom: 1px solid var(--line);
+  }
+  table.data-table th { color: var(--text-dim); font-weight: 600; }
+  table.data-table tr.clickable { cursor: pointer; }
+  table.data-table tr.clickable:hover { background: var(--bg-3); }
+  table.data-table tr.selected { background: rgba(79, 168, 224, 0.18); }
+
+  .metric-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+    margin-bottom: 10px;
+  }
+  .metric {
+    background: var(--bg-0);
+    border: 1px solid var(--line);
+    border-radius: 5px;
+    padding: 8px 10px;
+  }
+  .metric .k { font-size: 11px; color: var(--text-dim); }
+  .metric .v { font-size: 15px; font-weight: 700; color: var(--accent); margin-top: 2px; }
+
+  .chart-svg {
+    width: 100%;
+    height: auto;
+    background: var(--bg-0);
+    border: 1px solid var(--line);
+    border-radius: 5px;
+    display: block;
+  }
+
+  @media (max-width: 900px) {
+    #workspace { grid-template-columns: 1fr; }
+    #left-pane { height: 52vh; border-right: none; border-bottom: 1px solid var(--line); }
+  }
+</style>
+</head>
+<body>
+<div id="shell">
+  <div id="demo-banner">
+    <div class="banner-left">
+      <span class="demo-pill">Interactive Preview Mode</span>
+      <span>Live 3D structure from <strong>RCSB PDB 4HJO</strong> (EGFR + Erlotinib) with clearly labeled sample walkthrough outputs. Run live GROMACS / AutoDock Vina locally or on Google Colab.</span>
+    </div>
+    <div class="banner-links">
+      <a class="banner-btn" href="index.html">&larr; Sreehari A P CV</a>
+      <a class="banner-btn" id="demo-repo-link" href="https://github.com" target="_blank" rel="noopener">GitHub Repo &amp; Colab</a>
+    </div>
+  </div>
+
+  <div id="toolbar">
+    <span class="brand-title">MD Studio</span>
+    <button class="tbtn active" id="btn-cartoon" onclick="setProteinStyle('cartoon')">Cartoon</button>
+    <button class="tbtn" id="btn-surface" onclick="setProteinStyle('surface')">Pocket Surface</button>
+    <button class="tbtn active" id="btn-ligand" onclick="toggleLigand()">Ligand (AQ4)</button>
+    <button class="tbtn active" id="btn-box" onclick="toggleDockBox()">Docking Grid Box</button>
+    <button class="tbtn" onclick="focusPocket()">Zoom Binding Pocket</button>
+    <button class="tbtn" onclick="resetCamera()">Reset View</button>
+  </div>
+
+  <div id="workspace">
+    <div id="left-pane">
+      <div id="viewer-wrap">
+        <div id="viewer-hud">
+          <strong>Receptor:</strong> EGFR Kinase Domain (PDB: 4HJO)<br>
+          <strong>Ligand:</strong> Erlotinib (resn AQ4) &middot; Drag to rotate, scroll to zoom
+        </div>
+        <div id="viewer-status">Loading live crystal structure PDB:4HJO from RCSB...</div>
+        <div id="viewer"></div>
+      </div>
+      <div id="console-wrap">
+        <div id="console-head">
+          <span>Pipeline Command Log (Exact Backend Commands Executed in Local / Colab Mode)</span>
+          <span>Engine: GROMACS + Vina + gmx_MMPBSA</span>
+        </div>
+        <pre id="console-log"></pre>
+      </div>
+    </div>
+
+    <div id="right-pane">
+      <div id="tabs">
+        <div class="tab active" data-tab="prep" onclick="switchTab('prep')">1. System Prep</div>
+        <div class="tab" data-tab="dock" onclick="switchTab('dock')">2. Docking &amp; Complex</div>
+        <div class="tab" data-tab="md" onclick="switchTab('md')">3. MD Run</div>
+        <div class="tab" data-tab="analysis" onclick="switchTab('analysis')">4. Analysis &amp; MM/GBSA</div>
+        <div class="tab" data-tab="batch" onclick="switchTab('batch')">5. Batch Screen</div>
+      </div>
+      <div id="panel-body"></div>
+    </div>
+  </div>
+</div>
+
+<script>
+  // Auto-resolve GitHub repo link when served from <user>.github.io/<repo>/
+  (function () {
+    const host = window.location.hostname || "";
+    const parts = (window.location.pathname || "/").split("/").filter(Boolean);
+    if (host.endsWith(".github.io")) {
+      const user = host.replace(/\.github\.io$/, "");
+      const repo = parts.length > 0 ? parts[0] : "md-studio";
+      const link = document.getElementById("demo-repo-link");
+      if (link) link.href = `https://github.com/${user}/${repo}`;
+    }
+  })();
+
+  let viewer = null;
+  let proteinStyle = "cartoon";
+  let showLigand = true;
+  let showBox = true;
+  let surfaceObj = null;
+  let boxShape = null;
+  let boxCenter = { x: 24.1, y: 10.4, z: 3.5 };
+  let selectedPose = 1;
+
+  const consoleEl = document.getElementById("console-log");
+  function appendLog(line) {
+    const ts = new Date().toTimeString().slice(0, 8);
+    consoleEl.textContent += `[${ts}] ${line}\n`;
+    consoleEl.scrollTop = consoleEl.scrollHeight;
+  }
+
+  // Initialize live 3Dmol.js viewer with RCSB PDB 4HJO
+  function initViewer() {
+    const statusEl = document.getElementById("viewer-status");
+    if (typeof $3Dmol === "undefined") {
+      statusEl.textContent = "3Dmol.js CDN unavailable offline — open on GitHub Pages with internet access to inspect PDB 4HJO.";
+      return;
+    }
+    viewer = $3Dmol.createViewer("viewer", { backgroundColor: "#0e1116" });
+    $3Dmol.download("pdb:4HJO", viewer, {}, function () {
+      statusEl.style.display = "none";
+      // Compute actual ligand centroid from loaded AQ4 atoms for the docking box
+      const ligAtoms = viewer.selectedAtoms({ resn: "AQ4" });
+      if (ligAtoms && ligAtoms.length > 0) {
+        let sx = 0, sy = 0, sz = 0;
+        for (const a of ligAtoms) { sx += a.x; sy += a.y; sz += a.z; }
+        boxCenter = {
+          x: +(sx / ligAtoms.length).toFixed(2),
+          y: +(sy / ligAtoms.length).toFixed(2),
+          z: +(sz / ligAtoms.length).toFixed(2)
+        };
+      }
+      renderScene();
+      viewer.zoomTo({ resn: "AQ4" }, 600);
+      appendLog("Loaded RCSB PDB:4HJO (EGFR tyrosine kinase domain + erlotinib AQ4).");
+      appendLog(`Computed active-site grid box center: (${boxCenter.x}, ${boxCenter.y}, ${boxCenter.z}) Å, size 22×22×22 Å.`);
+    });
+  }
+
+  function renderScene() {
+    if (!viewer) return;
+    viewer.removeAllSurfaces();
+    viewer.removeAllShapes();
+    viewer.setStyle({}, {});
+
+    if (proteinStyle === "cartoon") {
+      viewer.setStyle({ hetflag: false }, { cartoon: { color: "spectrum", opacity: 0.92 } });
+    } else {
+      viewer.setStyle({ hetflag: false }, { cartoon: { color: "#4b5563", opacity: 0.55 } });
+      viewer.addSurface($3Dmol.SurfaceType.VDW, { opacity: 0.65, color: "#334155" }, { hetflag: false, within: { distance: 6, sel: { resn: "AQ4" } } });
+    }
+
+    if (showLigand) {
+      viewer.setStyle({ resn: "AQ4" }, { stick: { radius: 0.24, colorscheme: "magentaCarbon" } });
+    }
+
+    if (showBox) {
+      boxShape = viewer.addBox({
+        center: boxCenter,
+        dimensions: { w: 22, h: 22, d: 22 },
+        color: "#4fa8e0",
+        wireframe: true
+      });
+    }
+    viewer.render();
+  }
+
+  function setProteinStyle(style) {
+    proteinStyle = style;
+    document.getElementById("btn-cartoon").classList.toggle("active", style === "cartoon");
+    document.getElementById("btn-surface").classList.toggle("active", style === "surface");
+    renderScene();
+    appendLog(`Viewer style switched to: ${style}.`);
+  }
+
+  function toggleLigand() {
+    showLigand = !showLigand;
+    document.getElementById("btn-ligand").classList.toggle("active", showLigand);
+    renderScene();
+  }
+
+  function toggleDockBox() {
+    showBox = !showBox;
+    document.getElementById("btn-box").classList.toggle("active", showBox);
+    renderScene();
+  }
+
+  function focusPocket() {
+    if (!viewer) return;
+    viewer.zoomTo({ resn: "AQ4" }, 500);
+    appendLog("Focused camera on EGFR ATP-binding pocket (AQ4).");
+  }
+
+  function resetCamera() {
+    if (!viewer) return;
+    viewer.zoomTo({}, 500);
+  }
+
+  function logStep(label, cmd) {
+    appendLog(`[preview] ${label}`);
+    appendLog(`  $ ${cmd}`);
+  }
+
+  function selectPose(rank, affinity, rmsd) {
+    selectedPose = rank;
+    appendLog(`Selected sample Vina pose #${rank}: ${affinity} kcal/mol (RMSD l.b. ${rmsd} Å).`);
+    switchTab("dock");
+    focusPocket();
+  }
+
+  const PANELS = {
+    prep: () => `
+      <div class="card">
+        <h3>Receptor Repair &amp; Protonation <span class="sample-tag">Live Command Preview</span></h3>
+        <p>Removes crystallographic waters/heterogens, adds missing loops/atoms via PDBFixer, and assigns pH 7.4 titratable states via PDB2PQR/PROPKA3 before handing a valid PDB to GROMACS and Vina.</p>
+        <div class="cmd-box">pdbfixer input.pdb --output=fixed.pdb --add-residues --add-atoms=all --keep-heterogens=none</div>
+        <div class="cmd-box">pdb2pqr30 --ff=AMBER --titration-state-method=propka --with-ph=7.4 --pdb-output=protonated.pdb fixed.pdb protonated.pqr</div>
+        <button class="tbtn active" onclick="logStep('System Prep', 'pdbfixer input.pdb --output=fixed.pdb && pdb2pqr30 --with-ph=7.4 --pdb-output=protonated.pdb fixed.pdb protonated.pqr')">Inspect Command in Log</button>
+      </div>
+      <div class="card">
+        <h3>Ligand Microstate Enumeration (pH 7.4)</h3>
+        <p>Uses RDKit <code>TautomerEnumerator</code> + <code>dimorphite-dl</code> to identify the dominant protonation microstate at physiological pH so AmberTools AM1-BCC receives the exact net formal charge.</p>
+        <div class="cmd-box">dimorphite_dl --min_ph 7.0 --max_ph 7.8 --smiles "COc1cc2ncnc(Nc3cccc(C#C)c3)c2cc1OC"</div>
+        <div class="metric-grid">
+          <div class="metric"><div class="k">Target pH</div><div class="v">7.4</div></div>
+          <div class="metric"><div class="k">Dominant Charge</div><div class="v">0 (neutral)</div></div>
+          <div class="metric"><div class="k">3D Conformer</div><div class="v">ETKDGv3 + MMFF</div></div>
+        </div>
+      </div>
+    `,
+    dock: () => `
+      <div class="card">
+        <h3>AutoDock Vina Pose Ranking <span class="sample-tag">Sample Walkthrough Data</span></h3>
+        <p>MD Studio parses Vina scores directly and auto-selects the lowest-energy pose into <code>best_pose.pdb</code> for GAFF2 parameterization. Click a row to inspect.</p>
+        <table class="data-table">
+          <thead><tr><th>Mode</th><th>Affinity (kcal/mol)</th><th>RMSD l.b. (Å)</th><th>Status</th></tr></thead>
+          <tbody>
+            <tr class="clickable ${selectedPose===1?'selected':''}" onclick="selectPose(1, -8.9, 0.00)"><td>1</td><td><strong>-8.9</strong></td><td>0.00</td><td style="color:var(--ok)">Auto-Selected Best</td></tr>
+            <tr class="clickable ${selectedPose===2?'selected':''}" onclick="selectPose(2, -8.4, 1.42)"><td>2</td><td>-8.4</td><td>1.42</td><td>Alternative</td></tr>
+            <tr class="clickable ${selectedPose===3?'selected':''}" onclick="selectPose(3, -7.8, 2.65)"><td>3</td><td>-7.8</td><td>2.65</td><td>Alternative</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="card">
+        <h3>GAFF2 + AM1-BCC &rarr; Native GROMACS Complex</h3>
+        <p>Converts the docked pose into a native GROMACS <code>.itp</code>/<code>.gro</code> topology via AmberTools + <code>acpype</code> and merges it with <code>gmx pdb2gmx</code>.</p>
+        <div class="cmd-box">antechamber -i best_pose.sdf -fi sdf -o lig.mol2 -fo mol2 -c bcc -s 2 -at gaff2 -nc 0</div>
+        <div class="cmd-box">acpype -i lig.mol2 -c user -a gaff2 -n 0 && gmx pdb2gmx -f protonated.pdb -o rec.gro -ff amber99sb-ildn -water tip3p</div>
+        <button class="tbtn active" onclick="logStep('Build Complex', 'antechamber -c bcc -at gaff2 && acpype && gmx editconf/solvate/genion')">Inspect Complex Build Command</button>
+      </div>
+    `,
+    md: () => `
+      <div class="card">
+        <h3>Staged GROMACS Production Pipeline <span class="sample-tag">Sample Walkthrough</span></h3>
+        <p>Both protein-only and docked-complex tracks run through identical staged <code>gmx grompp</code> / <code>gmx mdrun</code> calls with periodic checkpointing (<code>-cpi</code>/<code>.cpt</code>), Pause/Resume/Kill, and live ns/day ETA.</p>
+        <table class="data-table">
+          <thead><tr><th>Stage</th><th>Ensemble / Integrator</th><th>Duration</th><th>Status</th></tr></thead>
+          <tbody>
+            <tr><td>1. Energy Minimization</td><td>Steepest descent (Fmax &lt; 1000 kJ/mol/nm)</td><td>50,000 steps</td><td style="color:var(--ok)">Complete</td></tr>
+            <tr><td>2. NVT Equilibration</td><td>V-rescale thermostat (300 K, posre)</td><td>100 ps</td><td style="color:var(--ok)">Complete</td></tr>
+            <tr><td>3. NPT Equilibration</td><td>C-rescale / Parrinello-Rahman (1 bar)</td><td>100 ps</td><td style="color:var(--ok)">Complete</td></tr>
+            <tr><td>4. Production MD</td><td>2 fs timestep, PME, LINCS H-bonds</td><td>50 ns</td><td style="color:var(--ok)">Complete (demo)</td></tr>
+          </tbody>
+        </table>
+        <div class="cmd-box" style="margin-top:10px">gmx mdrun -v -deffnm md -cpi md.cpt -cpt 2 -nb gpu -pme gpu</div>
+      </div>
+    `,
+    analysis: () => `
+      <div class="card">
+        <h3>Trajectory Stability (MDAnalysis) <span class="sample-tag">Illustrative Sample Data</span></h3>
+        <p>Backbone RMSD (blue) and ligand heavy-atom RMSD (purple) across a sample 50 ns trajectory.</p>
+        <svg class="chart-svg" viewBox="0 0 420 150" xmlns="http://www.w3.org/2000/svg">
+          <line x1="40" y1="125" x2="400" y2="125" stroke="#475569" stroke-width="1"/>
+          <line x1="40" y1="20" x2="40" y2="125" stroke="#475569" stroke-width="1"/>
+          <polyline fill="none" stroke="#4fa8e0" stroke-width="2"
+            points="40,120 76,92 112,82 148,76 184,78 220,73 256,75 292,71 328,74 364,72 400,73"/>
+          <polyline fill="none" stroke="#c264d6" stroke-width="2"
+            points="40,122 76,108 112,100 148,96 184,99 220,94 256,97 292,95 328,93 364,96 400,94"/>
+          <text x="200" y="144" fill="#9299a6" font-size="10" text-anchor="middle">Simulation Time (0 – 50 ns)</text>
+          <text x="14" y="75" fill="#9299a6" font-size="10" transform="rotate(-90 14 75)" text-anchor="middle">RMSD (Å)</text>
+          <text x="275" y="34" fill="#4fa8e0" font-size="10">— Protein Backbone (~2.1 Å)</text>
+          <text x="275" y="48" fill="#c264d6" font-size="10">— Ligand Heavy Atoms (~1.2 Å)</text>
+        </svg>
+      </div>
+      <div class="card">
+        <h3>MM/GBSA Per-Residue Decomposition (gmx_MMPBSA) <span class="sample-tag">Illustrative Sample Data</span></h3>
+        <div class="metric-grid">
+          <div class="metric"><div class="k">&Delta;G<sub>total</sub> (GB)</div><div class="v">-34.8 kcal/mol</div></div>
+          <div class="metric"><div class="k">&Delta;E<sub>vdW</sub></div><div class="v">-46.2 kcal/mol</div></div>
+          <div class="metric"><div class="k">&Delta;E<sub>elec</sub></div><div class="v">-14.9 kcal/mol</div></div>
+        </div>
+        <svg class="chart-svg" viewBox="0 0 420 135" xmlns="http://www.w3.org/2000/svg">
+          <text x="12" y="25" fill="#dce0e6" font-size="10.5">MET769 (Hinge)</text>
+          <rect x="125" y="15" width="220" height="13" rx="2" fill="#4fa8e0"/>
+          <text x="352" y="25" fill="#93c5fd" font-size="10.5">-3.4 kcal/mol</text>
+
+          <text x="12" y="47" fill="#dce0e6" font-size="10.5">LEU820</text>
+          <rect x="125" y="37" width="175" height="13" rx="2" fill="#4fa8e0"/>
+          <text x="307" y="47" fill="#93c5fd" font-size="10.5">-2.7 kcal/mol</text>
+
+          <text x="12" y="69" fill="#dce0e6" font-size="10.5">LEU694</text>
+          <rect x="125" y="59" width="150" height="13" rx="2" fill="#4fa8e0"/>
+          <text x="282" y="69" fill="#93c5fd" font-size="10.5">-2.3 kcal/mol</text>
+
+          <text x="12" y="91" fill="#dce0e6" font-size="10.5">THR766</text>
+          <rect x="125" y="81" width="122" height="13" rx="2" fill="#5cbd6a"/>
+          <text x="254" y="91" fill="#9ed2a6" font-size="10.5">-1.9 kcal/mol</text>
+
+          <text x="12" y="113" fill="#dce0e6" font-size="10.5">LYS721</text>
+          <rect x="125" y="103" width="102" height="13" rx="2" fill="#5cbd6a"/>
+          <text x="234" y="113" fill="#9ed2a6" font-size="10.5">-1.6 kcal/mol</text>
+        </svg>
+      </div>
+    `,
+    batch: () => `
+      <div class="card">
+        <h3>Batch Virtual Screening Queue <span class="sample-tag">Sample Walkthrough Data</span></h3>
+        <p>Screens multi-ligand libraries with bounded thread-pool concurrency, automated pH 7.4 protonation, child-job isolation, and live CSV export.</p>
+        <table class="data-table">
+          <thead><tr><th>Rank</th><th>Ligand</th><th>Charge</th><th>Vina (kcal/mol)</th><th>MM/GBSA &Delta;G</th></tr></thead>
+          <tbody>
+            <tr><td>1</td><td>Erlotinib (ref)</td><td>0</td><td>-8.9</td><td>-34.8 kcal/mol</td></tr>
+            <tr><td>2</td><td>Perimidine-4a</td><td>0</td><td>-8.6</td><td>-31.9 kcal/mol</td></tr>
+            <tr><td>3</td><td>Nitro-Perimidine-2b</td><td>0</td><td>-8.1</td><td>-28.4 kcal/mol</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="card">
+        <h3>Run Full Pipeline Yourself</h3>
+        <p>Clone the repository and launch <code>python backend/app.py</code> on Linux, or open <code>colab/MD_Studio_Colab.ipynb</code> in Google Colab to execute real GROMACS, Vina, and gmx_MMPBSA jobs.</p>
+      </div>
+    `
+  };
+
+  function switchTab(name) {
+    document.querySelectorAll(".tab").forEach(t => t.classList.toggle("active", t.dataset.tab === name));
+    document.getElementById("panel-body").innerHTML = PANELS[name]();
+  }
+
+  switchTab("prep");
+  initViewer();
+</script>
+</body>
+</html>

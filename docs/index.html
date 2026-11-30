@@ -1,0 +1,564 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Sreehari A P — Computational Biology &amp; Molecular Biotechnology CV</title>
+<style>
+  :root {
+    --bg: #f8fafc;
+    --surface: #ffffff;
+    --ink: #0f172a;
+    --muted: #475569;
+    --subtle: #64748b;
+    --line: #e2e8f0;
+    --accent: #0f4c81;
+    --accent-soft: #e0f2fe;
+    --accent-hover: #0b3a63;
+    --tag-bg: #f1f5f9;
+    --dark-card: #1a1d21;
+    --dark-accent: #4fa8e0;
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body {
+    margin: 0;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    background: var(--bg);
+    color: var(--ink);
+    line-height: 1.6;
+    font-size: 15px;
+  }
+  a { color: var(--accent); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+
+  /* Top Navigation */
+  .topbar {
+    position: sticky;
+    top: 0;
+    z-index: 30;
+    background: rgba(255, 255, 255, 0.92);
+    backdrop-filter: blur(8px);
+    border-bottom: 1px solid var(--line);
+  }
+  .topbar-inner {
+    max-width: 980px;
+    margin: 0 auto;
+    padding: 12px 24px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    flex-wrap: wrap;
+  }
+  .brand {
+    font-weight: 700;
+    font-size: 16px;
+    color: var(--ink);
+    letter-spacing: -0.01em;
+  }
+  .nav-links {
+    display: flex;
+    align-items: center;
+    gap: 18px;
+    font-size: 13.5px;
+    font-weight: 500;
+  }
+  .nav-links a { color: var(--muted); }
+  .nav-links a:hover { color: var(--accent); text-decoration: none; }
+  .nav-cta {
+    background: var(--accent);
+    color: #fff !important;
+    padding: 6px 13px;
+    border-radius: 6px;
+    font-weight: 600;
+    transition: background 0.15s;
+  }
+  .nav-cta:hover { background: var(--accent-hover); }
+
+  /* Main Container */
+  .container {
+    max-width: 980px;
+    margin: 0 auto;
+    padding: 36px 24px 64px;
+  }
+
+  /* Hero */
+  .hero {
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    padding: 34px 36px;
+    margin-bottom: 24px;
+  }
+  .hero-kicker {
+    font-size: 12.5px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--accent);
+    margin-bottom: 8px;
+  }
+  .hero h1 {
+    margin: 0 0 10px;
+    font-size: 32px;
+    line-height: 1.15;
+    letter-spacing: -0.02em;
+  }
+  .hero-lead {
+    margin: 0 0 20px;
+    color: var(--muted);
+    font-size: 15.5px;
+    max-width: 78ch;
+  }
+  .contact-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    align-items: center;
+  }
+  .pill-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 7px 13px;
+    border-radius: 999px;
+    border: 1px solid var(--line);
+    background: var(--bg);
+    color: var(--ink);
+    font-size: 13.5px;
+    font-weight: 500;
+    transition: border-color 0.15s, background 0.15s;
+  }
+  .pill-link:hover {
+    border-color: var(--accent);
+    background: var(--accent-soft);
+    text-decoration: none;
+  }
+  .pill-link.primary {
+    background: var(--accent);
+    color: #fff;
+    border-color: var(--accent);
+  }
+  .pill-link.primary:hover {
+    background: var(--accent-hover);
+  }
+
+  /* Featured Software Showcase Card */
+  .showcase {
+    background: linear-gradient(135deg, #161a20 0%, #1f2733 100%);
+    color: #e2e8f0;
+    border-radius: 12px;
+    padding: 28px 32px;
+    margin-bottom: 28px;
+    display: grid;
+    grid-template-columns: 1.5fr 1fr;
+    gap: 24px;
+    align-items: center;
+  }
+  .showcase-badge {
+    display: inline-block;
+    font-size: 11.5px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--dark-accent);
+    background: rgba(79, 168, 224, 0.14);
+    border: 1px solid rgba(79, 168, 224, 0.35);
+    padding: 3px 10px;
+    border-radius: 999px;
+    margin-bottom: 10px;
+  }
+  .showcase h2 {
+    margin: 0 0 8px;
+    font-size: 22px;
+    color: #fff;
+  }
+  .showcase p {
+    margin: 0 0 16px;
+    font-size: 14px;
+    color: #cbd5e1;
+  }
+  .showcase-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+  .btn-demo {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    background: var(--dark-accent);
+    color: #0b1220;
+    font-weight: 700;
+    padding: 9px 16px;
+    border-radius: 7px;
+    font-size: 13.5px;
+  }
+  .btn-demo:hover { background: #74bee9; text-decoration: none; }
+  .btn-ghost {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    border: 1px solid #475569;
+    color: #e2e8f0;
+    padding: 9px 15px;
+    border-radius: 7px;
+    font-size: 13.5px;
+    font-weight: 500;
+  }
+  .btn-ghost:hover { border-color: #94a3b8; text-decoration: none; }
+  .showcase-stack {
+    background: rgba(15, 23, 42, 0.55);
+    border: 1px solid rgba(148, 163, 184, 0.2);
+    border-radius: 9px;
+    padding: 16px 18px;
+    font-family: "SF Mono", Consolas, Menlo, monospace;
+    font-size: 12px;
+    color: #cbd5e1;
+    line-height: 1.75;
+  }
+  .showcase-stack .step-hi { color: #7dd3fc; font-weight: 600; }
+
+  /* Sections */
+  section.card {
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    padding: 26px 32px;
+    margin-bottom: 20px;
+  }
+  section.card h2 {
+    margin: 0 0 18px;
+    font-size: 18px;
+    letter-spacing: -0.01em;
+    padding-bottom: 10px;
+    border-bottom: 1px solid var(--line);
+    color: var(--ink);
+  }
+
+  /* Publications */
+  .pub-item {
+    padding: 12px 0;
+    border-bottom: 1px solid #f1f5f9;
+  }
+  .pub-item:last-child { border-bottom: none; padding-bottom: 0; }
+  .pub-title {
+    font-weight: 600;
+    color: var(--ink);
+    margin-bottom: 4px;
+  }
+  .pub-meta {
+    font-size: 13.5px;
+    color: var(--muted);
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    align-items: center;
+  }
+  .badge {
+    display: inline-block;
+    font-size: 12px;
+    font-weight: 600;
+    background: var(--accent-soft);
+    color: var(--accent);
+    padding: 1px 8px;
+    border-radius: 999px;
+  }
+
+  /* Timeline / Experience */
+  .exp-item {
+    margin-bottom: 20px;
+    padding-bottom: 18px;
+    border-bottom: 1px solid #f1f5f9;
+  }
+  .exp-item:last-child { margin-bottom: 0; padding-bottom: 0; border-bottom: none; }
+  .exp-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 12px;
+    flex-wrap: wrap;
+    margin-bottom: 4px;
+  }
+  .exp-role { font-weight: 700; font-size: 15.5px; }
+  .exp-date { font-size: 13px; color: var(--subtle); font-weight: 500; }
+  .exp-org { font-size: 14px; color: var(--accent); font-weight: 500; margin-bottom: 8px; }
+  .exp-item ul {
+    margin: 6px 0 0;
+    padding-left: 18px;
+    color: var(--muted);
+    font-size: 14px;
+  }
+  .exp-item li { margin-bottom: 5px; }
+
+  /* Two-Column Grid for Skills & Education */
+  .grid-2 {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 20px;
+  }
+  .skill-group h3 {
+    margin: 0 0 8px;
+    font-size: 14px;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: var(--accent);
+  }
+  .tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 7px;
+  }
+  .tag {
+    background: var(--tag-bg);
+    border: 1px solid var(--line);
+    color: var(--ink);
+    font-size: 12.5px;
+    padding: 4px 10px;
+    border-radius: 6px;
+  }
+
+  .edu-item { margin-bottom: 14px; }
+  .edu-item:last-child { margin-bottom: 0; }
+  .edu-deg { font-weight: 700; font-size: 14.5px; }
+  .edu-meta { font-size: 13.5px; color: var(--muted); }
+
+  footer {
+    text-align: center;
+    color: var(--subtle);
+    font-size: 13px;
+    margin-top: 28px;
+  }
+
+  @media (max-width: 780px) {
+    .showcase, .grid-2 { grid-template-columns: 1fr; }
+    .hero, section.card, .showcase { padding: 22px 20px; }
+  }
+  @media print {
+    .topbar, .showcase-actions, .nav-cta { display: none !important; }
+    body { background: #fff; font-size: 12px; }
+    section.card, .hero { border: none; padding: 12px 0; }
+  }
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="topbar-inner">
+    <div class="brand">Sreehari A P</div>
+    <nav class="nav-links">
+      <a href="#md-studio">MD Studio</a>
+      <a href="#publications">Publications</a>
+      <a href="#experience">Experience</a>
+      <a href="#skills">Skills</a>
+      <a href="#education">Education</a>
+      <a class="nav-cta" href="demo.html">Interactive 3D Demo &rarr;</a>
+    </nav>
+  </div>
+</header>
+
+<main class="container">
+  <!-- Hero / Profile -->
+  <section class="hero">
+    <div class="hero-kicker">Curriculum Vitae &amp; Computational Portfolio</div>
+    <h1>Sreehari A P</h1>
+    <p class="hero-lead">
+      Interdisciplinary <strong>Biotechnologist and Computational Biologist</strong> (M.Sc. Biotechnology; GATE 2025 qualified) bridging wet-lab molecular genetics and cellular assays with all-atom molecular dynamics (GROMACS), structure-based drug design, MM/GBSA free-energy modeling, and Python scientific tooling. Co-author of three peer-reviewed publications in pharmacology and computational chemistry.
+    </p>
+    <div class="contact-row">
+      <a class="pill-link primary" href="mailto:sreehari.a.prasad@gmail.com">sreehari.a.prasad@gmail.com</a>
+      <a class="pill-link" href="https://www.linkedin.com/in/sreehari-a-p-4242b5240" target="_blank" rel="noopener">LinkedIn</a>
+      <a class="pill-link" id="github-profile-link" href="https://github.com" target="_blank" rel="noopener">GitHub Repository</a>
+      <a class="pill-link" href="demo.html">Launch MD Studio Demo</a>
+    </div>
+  </section>
+
+  <!-- Featured Software Project: MD Studio -->
+  <section class="showcase" id="md-studio">
+    <div>
+      <span class="showcase-badge">Open-Source Software &middot; Python / Flask / GROMACS</span>
+      <h2>MD Studio — GROMACS &amp; Docking Workbench</h2>
+      <p>
+        A browser-based, Maestro-styled front end that orchestrates real compiled structural biology tools—PDBFixer, PDB2PQR/PROPKA3, RDKit + dimorphite-dl, AutoDock Vina, AmberTools (GAFF2 + AM1-BCC), acpype, GROMACS, MDAnalysis, and gmx_MMPBSA—locally on Linux or on Google Colab with Drive persistence.
+      </p>
+      <div class="showcase-actions">
+        <a class="btn-demo" href="demo.html">Open Interactive 3D Demo (PDB 4HJO) &rarr;</a>
+        <a class="btn-ghost" id="github-repo-link" href="https://github.com" target="_blank" rel="noopener">View Source &amp; Colab Notebook</a>
+      </div>
+    </div>
+    <div class="showcase-stack">
+      <div><span class="step-hi">1. Prep</span> &nbsp;PDBFixer &rarr; PDB2PQR / PROPKA3</div>
+      <div><span class="step-hi">2. Ligand</span> RDKit + dimorphite-dl (pH 7.4)</div>
+      <div><span class="step-hi">3. Dock</span> &nbsp;AutoDock Vina + Best-Pose Auto-Pick</div>
+      <div><span class="step-hi">4. Param</span> &nbsp;GAFF2 / AM1-BCC &rarr; acpype &rarr; pdb2gmx</div>
+      <div><span class="step-hi">5. MD</span> &nbsp;&nbsp;&nbsp;GROMACS EM &rarr; NVT &rarr; NPT &rarr; Prod</div>
+      <div><span class="step-hi">6. Eval</span> &nbsp;MDAnalysis + gmx_MMPBSA + Batch CSV</div>
+    </div>
+  </section>
+
+  <!-- Publications -->
+  <section class="card" id="publications">
+    <h2>Peer-Reviewed Publications</h2>
+    <div class="pub-item">
+      <div class="pub-title">From Virtual Screening to Cell-Based Assays: Structure-Guided Identification of EGFR-Targeting Perimidine Derivatives with Anticancer Activity</div>
+      <div class="pub-meta">
+        <span><em>Naunyn-Schmiedeberg's Archives of Pharmacology</em> (Springer Nature) &middot; September 16, 2026</span>
+        <span class="badge">IF 4.0</span>
+        <a href="https://doi.org/10.1007/s00210-026-05836-2" target="_blank" rel="noopener">DOI: 10.1007/s00210-026-05836-2</a>
+      </div>
+    </div>
+    <div class="pub-item">
+      <div class="pub-title">Ultrasonication-Assisted Green Synthesis, In Silico and In Vitro Assessment of Nitro-Perimidines as EGFR Inhibitors for Non-Small Cell Lung Cancer</div>
+      <div class="pub-meta">
+        <span><em>Journal of Computer-Aided Molecular Design</em> (Springer Nature) &middot; January 10, 2026</span>
+        <span class="badge">IF 3.1</span>
+        <a href="https://doi.org/10.1007/s10822-025-00750-w" target="_blank" rel="noopener">DOI: 10.1007/s10822-025-00750-w</a>
+      </div>
+    </div>
+    <div class="pub-item">
+      <div class="pub-title">Multicomponent Reactions for the Synthesis of Tetrazole Derivatives: Discovery and Validation of Novel Anticancer Agent Active Against ER-Positive Cancers</div>
+      <div class="pub-meta">
+        <span><em>Results in Chemistry</em> (Elsevier) &middot; March 29, 2024</span>
+        <span class="badge">IF 4.2</span>
+        <a href="https://doi.org/10.1016/j.rechem.2024.101470" target="_blank" rel="noopener">DOI: 10.1016/j.rechem.2024.101470</a>
+      </div>
+    </div>
+  </section>
+
+  <!-- Research Experience -->
+  <section class="card" id="experience">
+    <h2>Research Experience</h2>
+    <div class="exp-item">
+      <div class="exp-head">
+        <span class="exp-role">Computational Biology Research Consultant</span>
+        <span class="exp-date">September 2024 – Present</span>
+      </div>
+      <div class="exp-org">Department of Chemistry, Maharaja's College (Govt. Autonomous), Ernakulam</div>
+      <ul>
+        <li>Executed structure-based drug design (SBDD), DFT electronic profiling (Gaussian/GaussView), and molecular docking (Schr&ouml;dinger Glide SP) against wild-type and mutant EGFR targets (PDB: 3IKA, 4I22, 4I24, 4HJO).</li>
+        <li>Ran 50 ns all-atom molecular dynamics trajectories in GROMACS with RMSD, RMSF, radius of gyration, H-bond, and MM/GBSA binding free energy analyses.</li>
+        <li>Validated target geometry (PROCHECK, ProSA-web), pocket druggability (SiteMap), ADMET profiles (SwissADME, ProTox-3, ADMETlab), and correlated in silico energies with in vitro MTT IC<sub>50</sub> and FACS apoptosis assays.</li>
+      </ul>
+    </div>
+
+    <div class="exp-item">
+      <div class="exp-head">
+        <span class="exp-role">Junior Research Fellow (JRF) &amp; Research Trainee</span>
+        <span class="exp-date">January 2024 – September 2024</span>
+      </div>
+      <div class="exp-org">Department of Biotechnology, Cochin University of Science and Technology (CUSAT)</div>
+      <ul>
+        <li>Investigated therapeutic targeting of aberrant Pofut1 glycosylation to attenuate oncogenic NOTCH signaling and chemoresistance in heterogeneous breast cancer models.</li>
+        <li>Maintained mammalian carcinoma cell lines (MDA-MB-231, MCF-7, A549) and performed Western blotting, Caspase activation assays, and Hoechst 33342 fluorescence microscopy.</li>
+        <li>Performed high-throughput virtual screening (HTVS) and Glide SP/XP docking against Pofut1; mentored 8+ B.Sc. and M.Sc. dissertation students in wet-lab and docking workflows.</li>
+      </ul>
+    </div>
+
+    <div class="exp-item">
+      <div class="exp-head">
+        <span class="exp-role">M.Sc. Project Trainee</span>
+        <span class="exp-date">March 2023 – July 2023</span>
+      </div>
+      <div class="exp-org">Division of Cellular and Molecular Cardiology, Sree Chitra Tirunal Institute for Medical Sciences and Technology (SCTIMST)</div>
+      <ul>
+        <li>Investigated TNF-&alpha; inflammatory modulation of pluripotency and stemness markers (c-Kit, Klf4, Sox2, Nanog, Oct4) in primary cardiac progenitor cells under Dr. Neethu Mohan.</li>
+        <li>Performed total RNA/miRNA isolation, cDNA synthesis, ABI 7500 SYBR Green RT-qPCR (2<sup>-&Delta;&Delta;Ct</sup> quantification), primer standardization, and agarose gel amplicon verification.</li>
+      </ul>
+    </div>
+  </section>
+
+  <!-- Technical Skills -->
+  <section class="card" id="skills">
+    <h2>Technical &amp; Laboratory Competencies</h2>
+    <div class="grid-2">
+      <div class="skill-group">
+        <h3>Computational &amp; Dry-Lab</h3>
+        <div class="tags">
+          <span class="tag">Python (NumPy, Pandas, Scikit-learn, TensorFlow)</span>
+          <span class="tag">Linux / Bash CLI</span>
+          <span class="tag">GROMACS &amp; Desmond MD</span>
+          <span class="tag">MM/GBSA (gmx_MMPBSA, Prime)</span>
+          <span class="tag">AutoDock Vina &amp; Glide</span>
+          <span class="tag">RDKit &amp; AmberTools</span>
+          <span class="tag">MDAnalysis</span>
+          <span class="tag">DFT (Gaussian / GaussView)</span>
+          <span class="tag">PROCHECK / ProSA-web</span>
+          <span class="tag">SwissADME / ADMETlab</span>
+          <span class="tag">Flask &amp; Google Colab</span>
+        </div>
+      </div>
+      <div class="skill-group">
+        <h3>Molecular Biology &amp; Wet-Lab</h3>
+        <div class="tags">
+          <span class="tag">Mammalian &amp; Progenitor Cell Culture</span>
+          <span class="tag">RNA / miRNA Extraction &amp; cDNA</span>
+          <span class="tag">RT-qPCR (ABI 7500)</span>
+          <span class="tag">Western Blotting &amp; SDS-PAGE</span>
+          <span class="tag">Flow Cytometry (FACS Cell Cycle / Apoptosis)</span>
+          <span class="tag">MTT IC<sub>50</sub> &amp; Selectivity Index</span>
+          <span class="tag">Fluorescence Microscopy (AO/EB, Hoechst)</span>
+          <span class="tag">Caspase Assays</span>
+          <span class="tag">Immunohistochemistry (IHC)</span>
+          <span class="tag">Agarose Gel Electrophoresis</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Education & Competitive Qualifications -->
+  <section class="card" id="education">
+    <h2>Education &amp; National Qualifications</h2>
+    <div class="grid-2">
+      <div>
+        <div class="edu-item">
+          <div class="edu-deg">M.Sc. in Biotechnology (2021 – 2023)</div>
+          <div class="edu-meta">Sree Narayana Arts and Science College, Kumarakom (Mahatma Gandhi University) &middot; CGPA: 3.66 / 5.00 (First Class)</div>
+          <div class="edu-meta"><em>Dissertation at SCTIMST:</em> &ldquo;TNF&alpha;-Mediated Change in Gene Expression of Progenitor Cell Markers in the Heart&rdquo;</div>
+        </div>
+        <div class="edu-item">
+          <div class="edu-deg">B.Sc. in Zoology (2018 – 2021)</div>
+          <div class="edu-meta">Sree Sankara College, Kalady (Mahatma Gandhi University) &middot; CGPA: 8.39 / 10.00 (First Class)</div>
+        </div>
+      </div>
+      <div>
+        <div class="edu-item">
+          <div class="edu-deg">GATE 2025 — Qualified in Biotechnology</div>
+          <div class="edu-meta">Graduate Aptitude Test in Engineering (administered by IITs / IISc)</div>
+        </div>
+        <div class="edu-item">
+          <div class="edu-deg">CUET-PG 2021 — Qualified in Life Sciences</div>
+          <div class="edu-meta">Common University Entrance Test (National Level)</div>
+        </div>
+        <div class="edu-item">
+          <div class="edu-deg">Academic Referees</div>
+          <div class="edu-meta">References from SCTIMST, Maharaja's College, and SN College Kumarakom available upon request.</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <footer>
+    Sreehari A P &middot; Academic CV &amp; <a href="demo.html">MD Studio Interactive Demo</a> &middot; Hosted on GitHub Pages
+  </footer>
+</main>
+
+<script>
+  // Auto-configure GitHub links when hosted on <username>.github.io/<repo>/
+  (function () {
+    const host = window.location.hostname || "";
+    const parts = (window.location.pathname || "/").split("/").filter(Boolean);
+    if (host.endsWith(".github.io")) {
+      const user = host.replace(/\.github\.io$/, "");
+      const repo = parts.length > 0 ? parts[0] : "md-studio";
+      const repoUrl = `https://github.com/${user}/${repo}`;
+      const profileUrl = `https://github.com/${user}`;
+      const pLink = document.getElementById("github-profile-link");
+      const rLink = document.getElementById("github-repo-link");
+      if (pLink) { pLink.href = repoUrl; pLink.textContent = `GitHub (${user}/${repo})`; }
+      if (rLink) { rLink.href = repoUrl; }
+    }
+  })();
+</script>
+</body>
+</html>
