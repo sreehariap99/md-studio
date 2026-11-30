@@ -78,9 +78,6 @@ md-studio/
 │   └── static/js/app.js        # Frontend state, 3Dmol.js viewer, and live polling
 ├── colab/
 │   └── MD_Studio_Colab.ipynb   # Google Colab launcher with Drive persistence
-├── docs/                       # GitHub Pages site (Academic CV + Interactive 3D Demo)
-│   ├── index.html              # Author CV & Research Portfolio
-│   └── demo.html               # Static interactive MD Studio preview (PDB 4HJO)
 ├── tests/
 │   ├── test_smoke.py           # Backend validation, security, and artifact smoke tests
 │   └── split_pane_runtime_test.js
